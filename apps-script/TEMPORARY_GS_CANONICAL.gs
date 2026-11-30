@@ -129,6 +129,10 @@ var CONFIG_DEFAULTS = [
   ['DROP_NAME','DROP 01','Drop name shown on the website (EN)'],['DROP_NAME_AR','دروب 01','Drop name shown on the website (AR)'],
   ['META_PIXEL_ID','','Meta (Facebook / Instagram) Pixel ID — empty = off'],
   ['DELIVERY_WORKING_DAYS','8','Delivery time in working days (Friday & Saturday off)'],
+  ['DEPOSIT_ENABLED','TRUE','TRUE = customers can reserve with a deposit online and pay the rest cash on delivery'],
+  ['DEPOSIT_LOW','500','Deposit per piece for pieces priced at or below DEPOSIT_THRESHOLD'],
+  ['DEPOSIT_HIGH','900','Deposit per piece for pieces priced above DEPOSIT_THRESHOLD'],
+  ['DEPOSIT_THRESHOLD','900','Price limit for the low deposit'],
   ['FREE_DELIVERY_MIN_PIECES','2','Free delivery (every area) when an order has this many pieces or more · 0 = off'],
   ['API_EXEC_URL','https://script.google.com/macros/s/AKfycbx5InYO32kfhcCo34Me8AfCK3mZhaSsJABXL0dElh_kZT-dZKICpMxhXSUmWL9jsAiK/exec','Live web app /exec URL (used for Paymob payment notifications)']
 ];
@@ -440,7 +444,7 @@ function publicConfig_(){
     googleClientId:s_(cfg_('GOOGLE_CLIENT_ID','')),confirmationHours:cfgNum_('CONFIRMATION_HOURS',1),logoUrl:s_(cfg_('LOGO_ASSET_URL','')),logoPrintCm:cfgNum_('LOGO_PRINT_CM',7),
     maxQtyPerLine:cfgNum_('MAX_QTY_PER_LINE',20),designPrintSizes:[20,30],loginRequired:cfgBool_('SITE_LOGIN_REQUIRED',false),
     paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntegrations_().length>1,showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
-    dropName:s_(cfg_('DROP_NAME','')),dropNameAr:s_(cfg_('DROP_NAME_AR','')),metaPixelId:s_(cfg_('META_PIXEL_ID','')).replace(/[^0-9]/g,''),deliveryDays:cfgNum_('DELIVERY_WORKING_DAYS',8),freeDeliveryMinPieces:freeMin_(),paymentMinutes:cfgNum_('PAYMOB_PAYMENT_MINUTES',60)};
+    dropName:s_(cfg_('DROP_NAME','')),dropNameAr:s_(cfg_('DROP_NAME_AR','')),metaPixelId:s_(cfg_('META_PIXEL_ID','')).replace(/[^0-9]/g,''),deliveryDays:cfgNum_('DELIVERY_WORKING_DAYS',8),freeDeliveryMinPieces:freeMin_(),deposit:{enabled:depOn_()&&paymentProvider_()==='PAYMOB',low:cfgNum_('DEPOSIT_LOW',500),high:cfgNum_('DEPOSIT_HIGH',900),threshold:cfgNum_('DEPOSIT_THRESHOLD',900)},paymentMinutes:cfgNum_('PAYMOB_PAYMENT_MINUTES',60)};
 }
 function siteBundle_(){
   var rev=revision_(), key='TEMP_BUNDLE_'+rev, hit=cacheGetBig_(key);
@@ -629,7 +633,7 @@ function createOrder_(p){
     if(up_(cfg_('STORE_MODE','OPEN'))!=='OPEN') throw err_('STORE_CLOSED','The store is closed right now.');
     var provider=paymentProvider_(); if(provider==='NONE') throw err_('PAYMENT_NOT_AVAILABLE','Online payment is not available right now. Please try again later.');
     var props=PropertiesService.getScriptProperties(), ikey='TEMP_ORDER_IDEMP_'+hash_(sess.customerId+'|'+idem), prev=props.getProperty(ikey);
-    if(prev){ var po=find_('ORDERS','ORDER_ID',prev); if(po){ var again={status:'ALREADY_CREATED',order:orderPublic_(po,[]),confirmation:confPublic_(find_('ORDER_CONFIRMATIONS','ORDER_ID',prev)),payment:{provider:s_(po.PAYMENT_METHOD)==='ONLINE'?'PAYMOB':'COD'}};
+    if(prev){ var po=find_('ORDERS','ORDER_ID',prev); if(po){ var again={status:'ALREADY_CREATED',order:orderPublic_(po,[]),confirmation:confPublic_(find_('ORDER_CONFIRMATIONS','ORDER_ID',prev)),payment:{provider:up_(po.PAYMENT_METHOD)!=='COD'?'PAYMOB':'COD'}};
       if(again.payment.provider==='PAYMOB'&&up_(po.ORDER_STATUS)==='PENDING'&&paymentStatusFor_(po)!=='PAID') again.payment.checkoutUrl=pmIntention_(po,where_('ORDER_ITEMS','ORDER_ID',prev)).checkoutUrl; return again; } }
     var guest=isGuest_(sess.customer), email=guest?email_(p.email):s_(sess.customer.EMAIL);
     var name=req_(p.name,'CUSTOMER_NAME_REQUIRED',200), phone=phone_(p.phone), gov=req_(p.governorate,'GOVERNORATE_REQUIRED',150), area=req_(p.area,'AREA_REQUIRED',200), address=req_(p.address,'DELIVERY_ADDRESS_REQUIRED',500);
@@ -652,15 +656,17 @@ function createOrder_(p){
     fee=deliveryFeeFor_(zone.deliveryFee,piecesOf_(oi));
     var total=money_(subtotal+fee);
     var online=provider==='PAYMOB';
+    var dep=online&&depOn_()&&up_(p.paymentPlan)==='DEPOSIT', payNow=dep?depositFor_(oi,total):total; if(dep&&payNow>=total){dep=false;payNow=total;}
+    var pmeth=online?(dep?'DEPOSIT':'ONLINE'):'COD';
     var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:sess.customerId,CUSTOMER_NAME:name,EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:total,CURRENCY:currency,
-      DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:online?'ONLINE':'COD',PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
+      DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:pmeth,PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
     var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
     var conf={CONFIRMATION_ID:uuid_('CNF'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,EXPIRES_AT:exp,STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
     var cartBefore=plain_(find_('CARTS','CART_ID',cart.CART_ID)), done=[];
     try{
       insert_('ORDERS',order); done.push('ORDERS');
       insertMany_('ORDER_ITEMS',oi); done.push('ORDER_ITEMS');
-      insert_('PAYMENTS',{PAYMENT_ID:uuid_('PAY'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,PROVIDER:online?'PAYMOB':'INTERNAL',PAYMENT_METHOD:online?'ONLINE':'COD',AMOUNT:total,CURRENCY:currency,PAYMENT_STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t}); done.push('PAYMENTS');
+      insert_('PAYMENTS',{PAYMENT_ID:uuid_('PAY'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,PROVIDER:online?'PAYMOB':'INTERNAL',PAYMENT_METHOD:pmeth,AMOUNT:payNow,CURRENCY:currency,PAYMENT_STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t}); done.push('PAYMENTS');
       insert_('ORDER_CONFIRMATIONS',conf); done.push('ORDER_CONFIRMATIONS');
       patch_('CARTS',find_('CARTS','CART_ID',cart.CART_ID)._row,{STATUS:'CONVERTED',UPDATED_AT:t});
       var cpatch={FULL_NAME:name,PHONE:T_(phone),DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,UPDATED_AT:t}; if(dob) cpatch.DATE_OF_BIRTH=T_(dob); if(guest) cpatch.EMAIL=email;
@@ -685,6 +691,7 @@ function createOrder_(p){
 }
 function orderPublic_(o,items){
   return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),orderStatus:up_(o.ORDER_STATUS),paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:paymentStatusFor_(o),total:num_(o.TOTAL,0),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
+    paymentPlan:isDep_(o)?'DEPOSIT':'FULL',payNow:payNow_(o,items&&items.length?items:null),balanceDue:money_(num_(o.TOTAL,0)-payNow_(o,items&&items.length?items:null)),
     customerName:s_(o.CUSTOMER_NAME),email:s_(o.EMAIL),phone:s_(o.PHONE),delivery:{governorate:s_(o.DELIVERY_GOVERNORATE),area:s_(o.DELIVERY_AREA),address:s_(o.DELIVERY_ADDRESS),zoneId:s_(o.DELIVERY_ZONE_ID)},
     createdAt:iso_(o.CREATED_AT),updatedAt:iso_(o.UPDATED_AT),confirmedAt:iso_(o.CONFIRMED_AT),deliveredAt:iso_(o.DELIVERED_AT),canceledAt:iso_(o.CANCELED_AT),
     items:(items||[]).map(function(i){return {orderItemId:s_(i.ORDER_ITEM_ID),productId:s_(i.PRODUCT_ID),productName:s_(i.PRODUCT_NAME),designId:s_(i.DESIGN_ID),designName:s_(i.DESIGN_NAME),color:s_(i.COLOR),size:s_(i.SIZE),quantity:num_(i.QUANTITY,0),unitPrice:num_(i.UNIT_PRICE,0),lineTotal:num_(i.LINE_TOTAL,0),designSide:up_(i.DESIGN_SIDE),designPrintSize:num_(i.DESIGN_PRINT_SIZE,0),logoSide:up_(i.LOGO_SIDE),mockupPreviewUrl:s_(i.MOCKUP_PREVIEW_URL)};})};
@@ -801,7 +808,7 @@ function sendEmailJob_(job){
   if(job.type==='CUSTOMER_ORDER_RECEIVED'){ sendOrderReceived_(o); logEmail_(job.orderId,job.type,s_(o.EMAIL),'SENT',(job.attempts||0)+1,''); return true; }
   if(job.type==='ADMIN_NEW_ORDER'){
     var to=list_(cfg_('ADMIN_NOTIFICATION_EMAILS','')).slice(0,2); if(!to.length||!cfgBool_('ADMIN_NEW_ORDER_NOTIFICATIONS',true)) return false;
-    MailApp.sendEmail({to:to.join(','),subject:brand+' — NEW ORDER '+s_(o.ORDER_NUMBER),body:['New order.','Order: '+s_(o.ORDER_NUMBER),'Customer: '+s_(o.CUSTOMER_NAME),'Phone: '+s_(o.PHONE),'Email: '+s_(o.EMAIL),'Area: '+s_(o.DELIVERY_GOVERNORATE)+' / '+s_(o.DELIVERY_AREA),'Total: '+cur+' '+num_(o.TOTAL,0),'Payment: '+(s_(o.PAYMENT_METHOD)==='ONLINE'?'PAID ONLINE (Paymob)':'Cash on delivery'),'Status: '+up_(o.ORDER_STATUS)].join('\n')});
+    MailApp.sendEmail({to:to.join(','),subject:brand+' — NEW ORDER '+s_(o.ORDER_NUMBER),body:['New order.','Order: '+s_(o.ORDER_NUMBER),'Customer: '+s_(o.CUSTOMER_NAME),'Phone: '+s_(o.PHONE),'Email: '+s_(o.EMAIL),'Area: '+s_(o.DELIVERY_GOVERNORATE)+' / '+s_(o.DELIVERY_AREA),(isDep_(o)?'DEPOSIT ORDER · collect cash on delivery: '+cur+' '+(num_(o.TOTAL,0)-payNow_(o)):'Paid in full'),'Total: '+cur+' '+num_(o.TOTAL,0),'Payment: '+(s_(o.PAYMENT_METHOD)==='ONLINE'?'PAID ONLINE (Paymob)':'Cash on delivery'),'Status: '+up_(o.ORDER_STATUS)].join('\n')});
     logEmail_(job.orderId,job.type,to.join(','),'SENT',(job.attempts||0)+1,''); return true;
   }
   return false;
@@ -812,6 +819,12 @@ function sendEmailJob_(job){
  * ===================================================================== */
 function customerContext_(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),cart:cartPayload_(activeCart_(s,false))}; }
 /* ---------- free delivery: an order with FREE_DELIVERY_MIN_PIECES or more pieces ships free to every area ---------- */
+/* ---------- deposit: per piece (DEPOSIT_LOW if price <= DEPOSIT_THRESHOLD else DEPOSIT_HIGH), rest cash on delivery ---------- */
+function depOn_(){ return cfgBool_('DEPOSIT_ENABLED',true); }
+function depositFor_(items,total){ var lo=cfgNum_('DEPOSIT_LOW',500),hi=cfgNum_('DEPOSIT_HIGH',900),th=cfgNum_('DEPOSIT_THRESHOLD',900);
+  var d=(items||[]).reduce(function(n,i){return n+Math.max(1,num_(i.QUANTITY,1))*(money_(i.UNIT_PRICE)<=th?lo:hi);},0); return money_(Math.min(d,num_(total,0))); }
+function isDep_(o){ return up_(o.PAYMENT_METHOD)==='DEPOSIT'; }
+function payNow_(o,items){ return isDep_(o)?depositFor_(items||where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)),num_(o.TOTAL,0)):money_(o.TOTAL); }
 function freeMin_(){ return Math.max(0,Math.floor(cfgNum_('FREE_DELIVERY_MIN_PIECES',2))); }
 function piecesOf_(items){ return (items||[]).reduce(function(n,i){ return n+Math.max(0,num_(i.QUANTITY,0)); },0); }
 function deliveryFeeFor_(zoneFee,pieces){ var m=freeMin_(); return (m>0&&pieces>=m)?0:money_(zoneFee); }
@@ -831,8 +844,8 @@ function w_removeOrderPiece_(p,sess){
     var zone=deliveryQuote_(s_(o.DELIVERY_GOVERNORATE),s_(o.DELIVERY_AREA)), zoneFee=zone?money_(zone.deliveryFee):money_(o.DELIVERY_FEE);
     var oldFee=money_(o.DELIVERY_FEE), oldTotal=money_(o.TOTAL), fee=deliveryFeeFor_(zoneFee,piecesOf_(left)), total=money_(sub+fee);
     patch_('ORDERS',o._row,{TOTAL:total,DELIVERY_FEE:fee,UPDATED_AT:t});
-    var pay=payMap_()[oid], paid=!!(pay&&up_(pay.PAYMENT_STATUS)==='PAID'&&up_(o.PAYMENT_METHOD)==='ONLINE'), refund=paid?money_(oldTotal-total):0;
-    if(pay&&!paid){ var pr=find_('PAYMENTS','PAYMENT_ID',pay.PAYMENT_ID); if(pr) patch_('PAYMENTS',pr._row,{AMOUNT:total,UPDATED_AT:t}); }
+    var pay=payMap_()[oid], paid=!!(pay&&up_(pay.PAYMENT_STATUS)==='PAID'&&['ONLINE','DEPOSIT'].indexOf(up_(o.PAYMENT_METHOD))>=0), refund=paid?money_(Math.max(0,num_(pay.AMOUNT,oldTotal)-total)):0;
+    if(pay&&!paid){ var pr=find_('PAYMENTS','PAYMENT_ID',pay.PAYMENT_ID); if(pr) patch_('PAYMENTS',pr._row,{AMOUNT:payNow_(find_('ORDERS','ORDER_ID',oid)),UPDATED_AT:t}); }
     audit_('ADMIN',sess.adminId,'ORDER_PIECE_REMOVED','ORDER',oid,{total:oldTotal,deliveryFee:oldFee,pieces:pieces},{total:total,deliveryFee:fee,pieces:pieces-1},{orderItemId:iid,product:s_(it.PRODUCT_NAME),design:s_(it.DESIGN_NAME),refund:refund});
     return {total:total,deliveryFee:fee,feeAdded:Math.max(0,fee-oldFee),refund:refund,paidOnline:paid,currency:s_(o.CURRENCY)||s_(cfg_('CURRENCY','EGP'))};
   });
@@ -1039,7 +1052,7 @@ function need_(sess,perm){ if((PERMS[perm]||[]).indexOf(sess.role)===-1) throw e
 function orderAdmin_(o,payMap){
   var pay=payMap?payMap[s_(o.ORDER_ID)]:null;
   return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),customerId:s_(o.CUSTOMER_ID),customerName:s_(o.CUSTOMER_NAME),email:s_(o.EMAIL),phone:s_(o.PHONE),orderStatus:up_(o.ORDER_STATUS),
-    paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:pay?up_(pay.PAYMENT_STATUS):up_(o.PAYMENT_STATUS),paymentId:pay?s_(pay.PAYMENT_ID):'',total:num_(o.TOTAL,0),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
+    paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:pay?up_(pay.PAYMENT_STATUS):up_(o.PAYMENT_STATUS),paymentId:pay?s_(pay.PAYMENT_ID):'',total:num_(o.TOTAL,0),paidOnline:pay?num_(pay.AMOUNT,0):0,cashOnDelivery:isDep_(o)&&pay?money_(num_(o.TOTAL,0)-num_(pay.AMOUNT,0)):0,currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
     deliveryGovernorate:s_(o.DELIVERY_GOVERNORATE),deliveryArea:s_(o.DELIVERY_AREA),deliveryAddress:s_(o.DELIVERY_ADDRESS),createdAt:iso_(o.CREATED_AT),updatedAt:iso_(o.UPDATED_AT),allowedTransitions:STATUS_FLOW[up_(o.ORDER_STATUS)]||[]};
 }
 function payMap_(){ var m={}; rows_('PAYMENTS').forEach(function(p){ var k=s_(p.ORDER_ID); if(!m[k]||ms_(p.UPDATED_AT)>ms_(m[k].UPDATED_AT)) m[k]=p; }); return m; }
@@ -1094,7 +1107,7 @@ function adminAnalytics_(q){
     breakdown:{product:top(b.product),design:top(b.design),color:top(b.color),size:top(b.size)}};
 }
 function adminSettings_(){
-  var keys=['SITE_LOGIN_REQUIRED','STORE_MODE','COD_ENABLED','CONFIRMATION_HOURS','CURRENCY','SESSION_HOURS','ADMIN_SESSION_HOURS','CUSTOMER_SITE_URL','CONFIRMATION_PAGE_URL','ALLOWED_ASSET_ORIGINS','ALLOWED_PARENT_ORIGINS','LOGO_ASSET_URL','LOGO_PRINT_CM','MAX_QTY_PER_LINE','MAX_CART_QTY','BRAND_NAME','ORDER_CONFIRMATION_EMAIL_ENABLED','ADMIN_NOTIFICATION_EMAILS','ADMIN_NEW_ORDER_NOTIFICATIONS','PAYMOB_ENABLED','PAYMOB_MODE','PAYMOB_PAYMENT_MINUTES','SHOW_PIECES_LEFT','PIECES_LEFT_MAX','DROP_NAME','DROP_NAME_AR','META_PIXEL_ID','DELIVERY_WORKING_DAYS','FREE_DELIVERY_MIN_PIECES'];
+  var keys=['SITE_LOGIN_REQUIRED','STORE_MODE','COD_ENABLED','CONFIRMATION_HOURS','CURRENCY','SESSION_HOURS','ADMIN_SESSION_HOURS','CUSTOMER_SITE_URL','CONFIRMATION_PAGE_URL','ALLOWED_ASSET_ORIGINS','ALLOWED_PARENT_ORIGINS','LOGO_ASSET_URL','LOGO_PRINT_CM','MAX_QTY_PER_LINE','MAX_CART_QTY','BRAND_NAME','ORDER_CONFIRMATION_EMAIL_ENABLED','ADMIN_NOTIFICATION_EMAILS','ADMIN_NEW_ORDER_NOTIFICATIONS','PAYMOB_ENABLED','PAYMOB_MODE','PAYMOB_PAYMENT_MINUTES','SHOW_PIECES_LEFT','PIECES_LEFT_MAX','DROP_NAME','DROP_NAME_AR','META_PIXEL_ID','DELIVERY_WORKING_DAYS','FREE_DELIVERY_MIN_PIECES','DEPOSIT_ENABLED','DEPOSIT_LOW','DEPOSIT_HIGH','DEPOSIT_THRESHOLD'];
   var o={}; keys.forEach(function(k){o[k]=s_(cfg_(k,''));}); o.SITE_REVISION=revision_(); o.PAYMOB=pmStatus_(); return o;
 }
 function health_(deep){
@@ -1372,7 +1385,8 @@ var SETTINGS_RULES={SITE_LOGIN_REQUIRED:function(v){return bool_(v,false)?'TRUE'
   DROP_NAME:function(v){return s_(v).slice(0,40);},DROP_NAME_AR:function(v){return s_(v).slice(0,40);},
   META_PIXEL_ID:function(v){ v=s_(v).replace(/\s/g,''); if(v&&!/^\d{6,20}$/.test(v)) throw err_('PIXEL_ID_INVALID','The Pixel ID is numbers only (15–16 digits).'); return v; },
   DELIVERY_WORKING_DAYS:function(v){return String(Math.floor(clamp_(v,1,60)));},
-  FREE_DELIVERY_MIN_PIECES:function(v){return String(Math.floor(clamp_(v,0,50)));}};
+  FREE_DELIVERY_MIN_PIECES:function(v){return String(Math.floor(clamp_(v,0,50)));},
+  DEPOSIT_ENABLED:function(v){return bool_(v,true)?'TRUE':'FALSE';},DEPOSIT_LOW:function(v){return String(money_(clamp_(v,0,100000)));},DEPOSIT_HIGH:function(v){return String(money_(clamp_(v,0,100000)));},DEPOSIT_THRESHOLD:function(v){return String(money_(clamp_(v,0,100000)));}};
 function w_saveSettings_(p,sess){
   var vals=p.values||{}, old={}, nw={};
   Object.keys(vals).forEach(function(k){ if(!SETTINGS_RULES[k]) throw err_('SETTING_NOT_EDITABLE','Setting '+k+' is not editable here.'); old[k]=s_(cfg_(k,'')); nw[k]=SETTINGS_RULES[k](vals[k]); setCfg_(k,nw[k]); });
@@ -1788,8 +1802,9 @@ function pmIntention_(o,items){
   var nm=s_(o.CUSTOMER_NAME).trim().split(/\s+/), first=nm[0]||'Customer', last=nm.slice(1).join(' ')||'.';
   var lines=items.map(function(i){ return {name:(s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)).slice(0,50),amount:pmCents_(i.UNIT_PRICE),description:(s_(i.COLOR)+' / '+s_(i.SIZE)).slice(0,50),quantity:num_(i.QUANTITY,1)}; });
   if(num_(o.DELIVERY_FEE,0)>0) lines.push({name:'Delivery',amount:pmCents_(o.DELIVERY_FEE),description:'Delivery',quantity:1});
+  if(isDep_(o)) lines=[{name:('Deposit · '+s_(o.ORDER_NUMBER)).slice(0,50),amount:pmCents_(payNow_(o,items)),description:'Rest paid cash on delivery',quantity:1}];
   var amount=lines.reduce(function(n,l){return n+l.amount*l.quantity;},0);
-  if(amount!==pmCents_(o.TOTAL)) throw err_('PAYMENT_TOTAL_MISMATCH','Order total mismatch. Please try again.');
+  if(amount!==pmCents_(payNow_(o,items))) throw err_('PAYMENT_TOTAL_MISMATCH','Order total mismatch. Please try again.');
   var ref=s_(o.ORDER_ID)+'-P'+Date.now().toString(36).toUpperCase(), hook=hookUrl_();
   var body={amount:amount,currency:s_(o.CURRENCY)||'EGP',payment_methods:ints,items:lines,
     billing_data:{first_name:first.slice(0,50),last_name:last.slice(0,50),email:s_(o.EMAIL),phone_number:s_(o.PHONE),street:s_(o.DELIVERY_ADDRESS).slice(0,200)||'NA',building:'NA',floor:'NA',apartment:'NA',city:s_(o.DELIVERY_AREA)||'NA',state:s_(o.DELIVERY_GOVERNORATE)||'NA',country:'EG'},
@@ -1822,15 +1837,15 @@ function pmSettle_(txn){
     var pay=where_('PAYMENTS','ORDER_ID',orderId).sort(function(a,b){return ms_(b.UPDATED_AT)-ms_(a.UPDATED_AT);})[0], t=now_();
     if(pay&&up_(pay.PAYMENT_STATUS)==='PAID') return {status:'PAID',order:o};
     if(txn.pending) return {status:'PENDING',order:o};
-    var ok=txn.success&&!txn.voided&&!txn.refunded&&txn.amountCents===pmCents_(o.TOTAL)&&up_(txn.currency||o.CURRENCY)===up_(o.CURRENCY);
+    var ok=txn.success&&!txn.voided&&!txn.refunded&&txn.amountCents===pmCents_(payNow_(o))&&up_(txn.currency||o.CURRENCY)===up_(o.CURRENCY);
     if(!ok){
       if(pay) patch_('PAYMENTS',pay._row,{PAYMENT_STATUS:'FAILED',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),UPDATED_AT:t});
-      if(txn.success&&txn.amountCents!==pmCents_(o.TOTAL)) audit_('SYSTEM','PAYMOB','PAYMENT_AMOUNT_MISMATCH','ORDER',orderId,null,{paid:txn.amountCents,expected:pmCents_(o.TOTAL)},null);
+      if(txn.success&&txn.amountCents!==pmCents_(payNow_(o))) audit_('SYSTEM','PAYMOB','PAYMENT_AMOUNT_MISMATCH','ORDER',orderId,null,{paid:txn.amountCents,expected:pmCents_(payNow_(o))},null);
       return {status:'FAILED',order:o};
     }
     var pp={PROVIDER:'PAYMOB',PAYMENT_STATUS:'PAID',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),PAYMENT_METHOD:T_(up_(txn.method||'ONLINE')),PAID_AT:t,UPDATED_AT:t};
     if(pay) patch_('PAYMENTS',pay._row,pp); else insert_('PAYMENTS',Object.assign({PAYMENT_ID:uuid_('PAY'),ORDER_ID:orderId,CUSTOMER_ID:s_(o.CUSTOMER_ID),AMOUNT:num_(o.TOTAL,0),CURRENCY:s_(o.CURRENCY),CREATED_AT:t},pp));
-    patch_('ORDERS',o._row,{PAYMENT_STATUS:'PAID',PAYMENT_METHOD:'ONLINE',UPDATED_AT:t});
+    patch_('ORDERS',o._row,{PAYMENT_STATUS:'PAID',PAYMENT_METHOD:isDep_(o)?'DEPOSIT':'ONLINE',UPDATED_AT:t});
     audit_('SYSTEM','PAYMOB','PAYMENT_PAID','ORDER',orderId,null,{amount:num_(o.TOTAL,0),txn:s_(txn.id),method:txn.method||''},null);
     if(up_(o.ORDER_STATUS)==='PENDING'){ try{ transitionOrder_(orderId,'CONFIRMED','SYSTEM','PAYMOB','PAYMENT'); }catch(e){ console.error('PAID_CONFIRM '+orderId+' '+e); } }
     else if(up_(o.ORDER_STATUS)==='CANCELED') audit_('SYSTEM','PAYMOB','PAID_AFTER_CANCEL','ORDER',orderId,null,{note:'Paid after the payment window closed — reinstate or refund.'},null);
@@ -1885,10 +1900,10 @@ function sendOrderReceived_(o){
   var rows=items.map(function(i){ return '<tr><td style="padding:8px 0;border-bottom:1px solid #eee">'+escHtml_(i.PRODUCT_NAME)+' · '+escHtml_(i.DESIGN_NAME)+'<br><span style="color:#777;font-size:12px">'+escHtml_(i.COLOR)+' · '+escHtml_(i.SIZE)+' · '+escHtml_(i.DESIGN_SIDE)+' '+escHtml_(i.DESIGN_PRINT_SIZE)+'cm × '+num_(i.QUANTITY,1)+'</span></td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">'+num_(i.LINE_TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</td></tr>'; }).join('');
   var site=siteBase_();
   var html='<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:32px;color:#111"><div style="font-weight:700;letter-spacing:2px;font-size:20px">'+escHtml_(brand)+'</div><h1 style="font-size:24px;margin:28px 0 10px">ORDER RECEIVED</h1><p>Hi '+escHtml_(o.CUSTOMER_NAME)+', your payment went through and your order is confirmed.</p>'+
-    '<div style="border:1px solid #ddd;padding:16px;margin:20px 0"><b>Order:</b> '+escHtml_(o.ORDER_NUMBER)+'<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:14px">'+rows+'<tr><td style="padding:8px 0">Delivery</td><td style="padding:8px 0;text-align:right">'+num_(o.DELIVERY_FEE,0).toFixed(2)+' '+escHtml_(cur)+'</td></tr><tr><td style="padding:8px 0"><b>Total paid</b></td><td style="padding:8px 0;text-align:right"><b>'+num_(o.TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</b></td></tr></table></div>'+
+    '<div style="border:1px solid #ddd;padding:16px;margin:20px 0"><b>Order:</b> '+escHtml_(o.ORDER_NUMBER)+'<table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:14px">'+rows+'<tr><td style="padding:8px 0">Delivery</td><td style="padding:8px 0;text-align:right">'+num_(o.DELIVERY_FEE,0).toFixed(2)+' '+escHtml_(cur)+'</td></tr>'+(isDep_(o)?'<tr><td style="padding:8px 0">Order total</td><td style="padding:8px 0;text-align:right">'+num_(o.TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</td></tr><tr><td style="padding:8px 0"><b>Deposit paid</b></td><td style="padding:8px 0;text-align:right"><b>'+payNow_(o).toFixed(2)+' '+escHtml_(cur)+'</b></td></tr><tr><td style="padding:8px 0;color:#8a6a2e"><b>Cash on delivery</b></td><td style="padding:8px 0;text-align:right;color:#8a6a2e"><b>'+(num_(o.TOTAL,0)-payNow_(o)).toFixed(2)+' '+escHtml_(cur)+'</b></td></tr>':'<tr><td style="padding:8px 0"><b>Total paid</b></td><td style="padding:8px 0;text-align:right"><b>'+num_(o.TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</b></td></tr>')+'</table></div>'+
     '<p>Your pieces are made for you now. Delivery within <b>'+days+' working days</b> (Friday and Saturday are days off).</p><p>Deliver to: '+escHtml_(o.DELIVERY_ADDRESS)+', '+escHtml_(o.DELIVERY_AREA)+', '+escHtml_(o.DELIVERY_GOVERNORATE)+'</p>'+
     '<p style="text-align:center;margin-top:28px"><a href="'+escHtml_(site)+'" style="display:inline-block;padding:14px 26px;background:#111;color:#fff;text-decoration:none;font-weight:700">VISIT '+escHtml_(brand)+'</a></p><p style="font-size:12px;color:#555">Questions? Reply to this email with your order number.</p><p style="font-size:12px">EVERYTHING IS TEMPORARY</p></div>';
-  MailApp.sendEmail({to:s_(o.EMAIL),subject:brand+' · ORDER RECEIVED · '+s_(o.ORDER_NUMBER),htmlBody:html,body:'Order '+s_(o.ORDER_NUMBER)+' received and paid. Total '+cur+' '+num_(o.TOTAL,0)+'. Delivery within '+days+' working days (Friday and Saturday off).'});
+  MailApp.sendEmail({to:s_(o.EMAIL),subject:brand+' · ORDER RECEIVED · '+s_(o.ORDER_NUMBER),htmlBody:html,body:'Order '+s_(o.ORDER_NUMBER)+' received. Total '+cur+' '+num_(o.TOTAL,0)+(isDep_(o)?' · deposit paid '+payNow_(o)+' · cash on delivery '+(num_(o.TOTAL,0)-payNow_(o)):' · paid')+'. Delivery within '+days+' working days (Friday and Saturday off).'});
 }
 
 /* ---------- v12 one-time content update (COD → online payment, delivery days, address) ---------- */
