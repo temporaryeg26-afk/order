@@ -30,6 +30,7 @@
  * 00. SCHEMA REGISTRY  (required columns; extra legacy columns are tolerated, never deleted)
  * ===================================================================== */
 var SCHEMA = {
+  CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS'],
   CONFIG: ['KEY','VALUE','DESCRIPTION','UPDATED_AT'],
   PRODUCTS: ['PRODUCT_ID','PRODUCT_CODE','PRODUCT_NAME','PRODUCT_NAME_AR','PRODUCT_TYPE','CATEGORY','DESCRIPTION','DESCRIPTION_AR','MATERIAL','FIT','GSM','CONSTRUCTION','CARE_EN','CARE_AR','PRICE','CURRENCY','SIZES','COLORS','ACTIVE','DISPLAY_ORDER','CREATED_AT','UPDATED_AT',
     'TAGLINE','TAGLINE_AR','MATERIAL_AR','LINING','LINING_AR','FIT_AR','FIT_NOTE','FIT_NOTE_AR','CONSTRUCTION_AR','CARE_ICONS','FABRIC_IMAGE_URL','SIZE_CHART_TYPE','SPEC_TEMPLATE'],
@@ -671,6 +672,7 @@ function createOrder_(p){
       patch_('CARTS',find_('CARTS','CART_ID',cart.CART_ID)._row,{STATUS:'CONVERTED',UPDATED_AT:t});
       var cpatch={FULL_NAME:name,PHONE:T_(phone),DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,UPDATED_AT:t}; if(dob) cpatch.DATE_OF_BIRTH=T_(dob); if(guest) cpatch.EMAIL=email;
       patch_('CUSTOMERS',find_('CUSTOMERS','CUSTOMER_ID',sess.customerId)._row,cpatch);
+      try{ if(p.leadId) leadUpsert_(s_(p.leadId).slice(0,64),{NAME:T_(name),PHONE:"'"+s_(phone).replace(/\D/g,''),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(gov),ORDER_ID:orderId,ORDER_NUMBER:s_(order.ORDER_NUMBER),PAYMENT_TYPE:dep?'deposit':'full',AMOUNT_DUE_NOW:payNow,ORDER_TOTAL:total,PIECES:oi.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0),STATUS:online?'PAYMENT_OPENED':'PAID'}); }catch(le){ console.error('LEAD '+le); }
       SpreadsheetApp.flush();
       props.setProperty(ikey,orderId);
     }catch(e){
@@ -1439,7 +1441,7 @@ var ADMIN_WRITES={
   saveThemes:['STORE_CONTROL',w_saveThemes_], saveContent:['CONTENT_WRITE',w_saveContent_], saveConfirmationMessage:['CONTENT_WRITE',w_saveConfirmationMessage_],
   saveAuthCard:['ORDER_STATUS',w_saveAuthCard_], createAuthCards:['ORDER_STATUS',w_createAuthCards_], splitAuthCard:['ORDER_STATUS',w_splitAuthCard_], uploadAuthCardImage:['ORDER_STATUS',w_uploadAuthCardImage_], createStandaloneCard:['ORDER_STATUS',w_createStandaloneCard_],
   savePolicy:['CONTENT_WRITE',w_savePolicy_], saveInquiry:['ORDER_STATUS',w_saveInquiry_], saveProductSizes:['CATALOG_WRITE',w_saveProductSizes_], applySpecTemplate:['CATALOG_WRITE',w_applySpecTemplate_],
-  saveDeliveryZone:['STORE_CONTROL',w_saveDeliveryZone_], saveSettings:['STORE_CONTROL',w_saveSettings_], savePaymobKeys:['ADMIN_USER_WRITE',w_savePaymobKeys_], saveNotifications:['NOTIFICATION_WRITE',w_saveNotifications_], sendTestEmail:['NOTIFICATION_WRITE',w_sendTestEmail_],
+  saveDeliveryZone:['STORE_CONTROL',w_saveDeliveryZone_], saveSettings:['STORE_CONTROL',w_saveSettings_], saveMetaCapi:['ADMIN_USER_WRITE',w_saveMetaCapi_], savePaymobKeys:['ADMIN_USER_WRITE',w_savePaymobKeys_], saveNotifications:['NOTIFICATION_WRITE',w_saveNotifications_], sendTestEmail:['NOTIFICATION_WRITE',w_sendTestEmail_],
   saveAdminUser:['ADMIN_USER_WRITE',w_saveAdminUser_], saveAdminUserStatus:['ADMIN_USER_WRITE',w_saveAdminUserStatus_],
   transitionOrder:['ORDER_STATUS',w_transitionOrder_], removeOrderPiece:['ORDER_STATUS',w_removeOrderPiece_], transitionPayment:['PAYMENT_WRITE',w_transitionPayment_]
 };
@@ -1489,7 +1491,7 @@ var PUBLIC_ROUTES={
 };
 var CUSTOMER_ROUTES={
   googleauth:customerLogin_, sessionbootstrap:function(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),expiresAt:iso_(s.session.EXPIRES_AT)}; },
-  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, orders:customerOrders_, logout:customerLogout_,
+  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, orders:customerOrders_, logout:customerLogout_,
   trackevent:trackEvent_, contactinquiry:contactInquiry_, confirmationdata:confirmationData_, confirmorder:confirmOrderFromToken_,
   guestsession:guestSession_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
 };
@@ -1830,6 +1832,31 @@ function pmHmacOk_(o,given,flat){
 function pmBool_(v){ return v===true||lo_(v)==='true'; }
 function pmOrderFromRef_(ref){ ref=s_(ref); var i=ref.lastIndexOf('-P'); return i>0?ref.slice(0,i):ref; }
 /* Idempotent: the webhook and the customer's return page can both call this. */
+/* ---------- checkout leads: every started checkout, paid or not (started → payment_opened → paid / failed) ---------- */
+function leadsSheet_(){ var ss=db_(), s=ss.getSheetByName('CHECKOUT_LEADS'); if(!s){ s=ss.insertSheet('CHECKOUT_LEADS'); s.getRange(1,1,1,SCHEMA.CHECKOUT_LEADS.length).setValues([SCHEMA.CHECKOUT_LEADS]); s.setFrozenRows(1); } return s; }
+var LEAD_RANK={STARTED:1,PAYMENT_OPENED:2,FAILED:3,PAID:4};
+function leadUpsert_(id,patch){ if(!id) return; leadsSheet_(); var t=now_(), ex=find_('CHECKOUT_LEADS','LEAD_ID',id);
+  if(ex){ if(patch.STATUS&&ex.STATUS&&(LEAD_RANK[up_(ex.STATUS)]||0)>(LEAD_RANK[up_(patch.STATUS)]||0)&&up_(patch.STATUS)!=='PAYMENT_OPENED') delete patch.STATUS; patch.UPDATED_AT=t; patch_('CHECKOUT_LEADS',ex._row,patch); }
+  else insert_('CHECKOUT_LEADS',Object.assign({LEAD_ID:id,CREATED_AT:t,UPDATED_AT:t,STATUS:'STARTED'},patch)); }
+function leadByOrder_(orderId,status){ try{ leadsSheet_(); var l=find_('CHECKOUT_LEADS','ORDER_ID',orderId); if(l) patch_('CHECKOUT_LEADS',l._row,{STATUS:status,UPDATED_AT:now_()}); }catch(e){ console.error('LEAD '+e); } }
+function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw err_('LEAD_INVALID','Invalid lead.');
+  var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''); if(!name||!/^01\d{9}$/.test(phone)) throw err_('LEAD_INVALID','Name and phone required.');
+  return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:"'"+phone,INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
+    PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED'}); return {saved:true}; }); }
+/* ---------- Meta Conversions API: server-side Purchase, same event_id as the browser (order number) so Meta de-duplicates ---------- */
+function capiToken_(){ return s_(PropertiesService.getScriptProperties().getProperty('META_CAPI_TOKEN')); }
+function capiPurchase_(o){ try{ var tok=capiToken_(), pid=s_(cfg_('META_PIXEL_ID','4070491463245114')).trim(); if(!tok||!pid) return;
+  var items=where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)), ph=s_(o.PHONE).replace(/\D/g,''); if(ph.charAt(0)==='0') ph='2'+ph;
+  var nm=s_(o.CUSTOMER_NAME).trim().toLowerCase().split(/\s+/), ud={country:[hash_('eg')]}; if(ph) ud.ph=[hash_(ph)]; if(s_(o.EMAIL)) ud.em=[hash_(s_(o.EMAIL).trim().toLowerCase())]; if(nm[0]) ud.fn=[hash_(nm[0])]; if(nm.length>1) ud.ln=[hash_(nm[nm.length-1])]; if(s_(o.DELIVERY_GOVERNORATE)) ud.ct=[hash_(s_(o.DELIVERY_GOVERNORATE).toLowerCase().replace(/[^a-z]/g,''))];
+  var ev={event_name:'Purchase',event_time:Math.floor(Date.now()/1000),event_id:s_(o.ORDER_NUMBER),action_source:'website',event_source_url:siteBase_(),user_data:ud,
+    custom_data:{currency:s_(o.CURRENCY)||'EGP',value:num_(o.TOTAL,0),content_type:'product',content_ids:items.map(function(i){return s_(i.PRODUCT_ID);}),num_items:items.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0)}};
+  var r=UrlFetchApp.fetch('https://graph.facebook.com/v19.0/'+pid+'/events?access_token='+encodeURIComponent(tok),{method:'post',contentType:'application/json',payload:JSON.stringify({data:[ev]}),muteHttpExceptions:true});
+  audit_('SYSTEM','META','CAPI_PURCHASE','ORDER',s_(o.ORDER_ID),null,{code:r.getResponseCode(),body:r.getContentText().slice(0,200)},null);
+ }catch(e){ console.error('CAPI '+e); } }
+function w_saveMetaCapi_(p,sess){ var v=s_(p.token).trim(), pr=PropertiesService.getScriptProperties();
+  if(p.clear===true){ pr.deleteProperty('META_CAPI_TOKEN'); audit_('ADMIN',sess.adminId,'META_CAPI_CLEARED','CONFIG','META_CAPI',null,{},null); }
+  else if(v){ if(v.length<30||v.length>600||/\s/.test(v)) throw err_('CAPI_TOKEN_INVALID','That token does not look right. Copy it again from Meta Events Manager.'); pr.setProperty('META_CAPI_TOKEN',v); audit_('ADMIN',sess.adminId,'META_CAPI_SET','CONFIG','META_CAPI',null,{},null); }
+  return {capiSet:!!capiToken_()}; }
 function pmSettle_(txn){
   var orderId=pmOrderFromRef_(txn.ref);
   return withLock_(function(){
@@ -1841,6 +1868,7 @@ function pmSettle_(txn){
     if(!ok){
       if(pay) patch_('PAYMENTS',pay._row,{PAYMENT_STATUS:'FAILED',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),UPDATED_AT:t});
       if(txn.success&&txn.amountCents!==pmCents_(payNow_(o))) audit_('SYSTEM','PAYMOB','PAYMENT_AMOUNT_MISMATCH','ORDER',orderId,null,{paid:txn.amountCents,expected:pmCents_(payNow_(o))},null);
+      leadByOrder_(orderId,'FAILED');
       return {status:'FAILED',order:o};
     }
     var pp={PROVIDER:'PAYMOB',PAYMENT_STATUS:'PAID',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),PAYMENT_METHOD:T_(up_(txn.method||'ONLINE')),PAID_AT:t,UPDATED_AT:t};
@@ -1851,6 +1879,7 @@ function pmSettle_(txn){
     else if(up_(o.ORDER_STATUS)==='CANCELED') audit_('SYSTEM','PAYMOB','PAID_AFTER_CANCEL','ORDER',orderId,null,{note:'Paid after the payment window closed — reinstate or refund.'},null);
     try{ insert_('ANALYTICS_EVENTS',{EVENT_ID:uuid_('EVT'),TYPE:'PURCHASE',CUSTOMER_ID:s_(o.CUSTOMER_ID),SESSION_ID:'',DEVICE:'',PRODUCT_ID:'',DESIGN_ID:'',COLOR:'',SIZE:'',VALUE:num_(o.TOTAL,0),CREATED_AT:t}); }catch(_){}
     queueEmail_('CUSTOMER_ORDER_RECEIVED',orderId); queueEmail_('ADMIN_NEW_ORDER',orderId);
+    leadByOrder_(orderId,'PAID'); capiPurchase_(find_('ORDERS','ORDER_ID',orderId));
     return {status:'PAID',order:find_('ORDERS','ORDER_ID',orderId)};
   });
 }
