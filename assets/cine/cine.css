@@ -220,3 +220,12 @@
 .cn-inroot .cn-dock{bottom:3%}
 @media(max-width:640px){.cn-inroot{border-radius:14px;height:clamp(540px,calc(100svh - 64px),820px)}}
 .cn-inroot{direction:ltr;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+
+.cn-card.cn-plain{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.cn-card.cn-plain .nm{display:flex;flex-direction:column;gap:2px;align-items:center}
+.cn-card.cn-plain .k{font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.cn-card.cn-plain .cdots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cn-card.cn-plain .cdots button{width:20px;height:20px;border-radius:50%;background:var(--c);border:1px solid rgba(255,255,255,.35);padding:0;cursor:pointer;box-shadow:0 0 0 2px transparent;transition:box-shadow .2s}
+.cn-card.cn-plain .cdots button.on{box-shadow:0 0 0 2px #0b0a09,0 0 0 3.5px #c9a35c}
+.cn-card.cn-plain .buy{background:none;border:0;color:#c9a35c;letter-spacing:.14em;font-size:11px;text-transform:uppercase;animation:cnTap 2.4s ease-in-out infinite;padding:6px 10px;cursor:pointer}
+@keyframes cnTap{0%,100%{opacity:.65}50%{opacity:1}}
