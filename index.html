@@ -771,8 +771,8 @@ $('#addBag').onclick=async()=>{if(S.preview)return toast(t('previewOnly'));const
   if(!S.customer&&!guestOk){S.pendingSel=Object.assign({},S.sel);closeL('mCustom');S.authPending=false;openSignIn();return}
   b.disabled=true;b.classList.add('busy');$('#czErr').textContent='';
   if(!S.customer){try{await ensureGuest()}catch(e){b.classList.remove('busy');b.disabled=false;if(e.code==='ROUTE_NOT_FOUND'){S.pendingSel=Object.assign({},S.sel);closeL('mCustom');S.authPending=false;openSignIn();return}$('#czErr').textContent=errText(e);return}}
-  const fdBefore=fdPieces();try{S.cart=await auth('cart',{operation:'ADD',item:{productId:s.productId,designId:s.designId,color:s.color,size:s.size,side:s.side,printSize:s.printSize,quantity:s.qty}});renderBag();track('ADD_TO_CART',{productId:s.productId,designId:s.designId,color:s.color,size:s.size,value:s.qty});{const p=prod(s.productId);px('AddToCart',{content_ids:[s.productId],content_type:'product',contents:[{id:s.productId,quantity:s.qty}],value:p?p.price*s.qty:0,currency:cur()})}closeL('mCustom');if(!fdAfterAdd(fdBefore))toast(t('added'))}
-  catch(e){$('#czErr').textContent=errText(e)}finally{b.classList.remove('busy');b.disabled=false}};
+  const fdBefore=fdPieces(),prev=cartSnap(),it={productId:s.productId,designId:s.designId,color:s.color,size:s.size,side:s.side,printSize:s.printSize,quantity:s.qty};cartLocalAdd(it);renderBag();closeL('mCustom');if(!fdAfterAdd(fdBefore))toast(t('added'));b.classList.remove('busy');b.disabled=false;try{track('ADD_TO_CART',{productId:s.productId,designId:s.designId,color:s.color,size:s.size,value:s.qty});{const p=prod(s.productId);px('AddToCart',{content_ids:[s.productId],content_type:'product',contents:[{id:s.productId,quantity:s.qty}],value:p?p.price*s.qty:0,currency:cur()})}}catch(_){}cartQ(async()=>{try{S.cart=await auth('cart',{operation:'ADD',item:it});renderBag()}catch(e){S.cart=prev;renderBag();toast(errText(e),true)}})};
+
 
 /* ================= BAG ================= */
 function renderBag(){const c=S.cart||{items:[]};$('#bagN').textContent=c.itemCount||0;$('#bagSub').textContent=money(c.subtotal,c.currency);{const f=$('#fdBag');if(f){const dv=depFor(c,c.subtotal);f.innerHTML=fdBagHTML(c)+(dv&&dv<c.subtotal?`<div class="dpl dpb">${esc(depText(dv,c.currency))}</div>`:'')}}$('#bagBtn').style.display='';
@@ -803,7 +803,15 @@ function fdAfterAdd(before){const n=fdMin();if(!n)return false;const now=fdPiece
 function fdBagHTML(c){const n=fdMin();if(!n||!(c.items||[]).length)return '';const k=fdPieces(c);
   if(k>=n)return `<div class="fdrow"><span>${esc(t('delivery'))}</span><b class="free">${fdL('FREE','مجاناً')}</b></div>`;
   const left=n-k;return `<div class="fdnote">${left===1?fdL('Add one more piece and delivery is on us.','زوّد قطعة كمان والتوصيل علينا.'):fdL(`Add ${left} more pieces and delivery is on us.`,`زوّد ${left} قطع كمان والتوصيل علينا.`)}<div class="bar"><i style="width:${Math.round(k/n*100)}%"></i></div></div>`}
-async function cartOp(p){try{S.cart=await auth('cart',p);renderBag()}catch(e){toast(errText(e),true)}}
+/* Instant bag: update on screen first, then confirm with the server in order (server total always wins). */
+let CQ=Promise.resolve();const cartQ=f=>CQ=CQ.then(f,f);
+const cartSnap=()=>JSON.parse(JSON.stringify(S.cart||{items:[],subtotal:0,itemCount:0,currency:cur()}));
+function cartSum(c){c.itemCount=c.items.reduce((n,i)=>n+i.quantity,0);c.subtotal=c.items.reduce((n,i)=>n+i.lineTotal,0);return c}
+function cartLocalAdd(it){const c=cartSnap(),p=prod(it.productId),u=p?Number(p.price)||0:0,k=['productId','designId','color','size','side','printSize'],ex=c.items.find(i=>k.every(f=>String(i[f])===String(it[f])));
+ if(ex){ex.quantity+=it.quantity;ex.lineTotal=(ex.lineTotal/(ex.quantity-it.quantity))*ex.quantity}else c.items.push(Object.assign({cartItemId:'tmp'+Date.now(),productName:p?p.productName:'',lineTotal:u*it.quantity,_tmp:1},it));S.cart=cartSum(c)}
+function cartOp(p){const prev=cartSnap(),c=cartSnap(),i=c.items.find(x=>x.cartItemId===p.cartItemId);if(!i||i._tmp)return;
+ if(p.operation==='REMOVE'||(p.operation==='UPDATE_QUANTITY'&&p.quantity<1))c.items=c.items.filter(x=>x!==i);else if(p.operation==='UPDATE_QUANTITY'){const u=i.lineTotal/i.quantity;i.quantity=p.quantity;i.lineTotal=u*p.quantity}
+ S.cart=cartSum(c);renderBag();cartQ(async()=>{try{S.cart=await auth('cart',p);renderBag()}catch(e){S.cart=prev;renderBag();toast(errText(e),true)}})}
 
 /* ================= CHECKOUT ================= */
 const LOCK='<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
