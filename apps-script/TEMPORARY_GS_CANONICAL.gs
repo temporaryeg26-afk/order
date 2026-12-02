@@ -672,6 +672,7 @@ function createOrder_(p){
       patch_('CARTS',find_('CARTS','CART_ID',cart.CART_ID)._row,{STATUS:'CONVERTED',UPDATED_AT:t});
       var cpatch={FULL_NAME:name,PHONE:T_(phone),DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,UPDATED_AT:t}; if(dob) cpatch.DATE_OF_BIRTH=T_(dob); if(guest) cpatch.EMAIL=email;
       patch_('CUSTOMERS',find_('CUSTOMERS','CUSTOMER_ID',sess.customerId)._row,cpatch);
+      capiCtxSave_(orderId,p);
       try{ if(p.leadId) leadUpsert_(s_(p.leadId).slice(0,64),{NAME:T_(name),PHONE:"'"+s_(phone).replace(/\D/g,''),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(gov),ORDER_ID:orderId,ORDER_NUMBER:s_(order.ORDER_NUMBER),PAYMENT_TYPE:dep?'deposit':'full',AMOUNT_DUE_NOW:payNow,ORDER_TOTAL:total,PIECES:oi.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0),STATUS:online?'PAYMENT_OPENED':'PAID'}); }catch(le){ console.error('LEAD '+le); }
       SpreadsheetApp.flush();
       props.setProperty(ikey,orderId);
@@ -1491,7 +1492,7 @@ var PUBLIC_ROUTES={
 };
 var CUSTOMER_ROUTES={
   googleauth:customerLogin_, sessionbootstrap:function(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),expiresAt:iso_(s.session.EXPIRES_AT)}; },
-  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, orders:customerOrders_, logout:customerLogout_,
+  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, capievent:capiEvent_, orders:customerOrders_, logout:customerLogout_,
   trackevent:trackEvent_, contactinquiry:contactInquiry_, confirmationdata:confirmationData_, confirmorder:confirmOrderFromToken_,
   guestsession:guestSession_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
 };
@@ -1845,12 +1846,29 @@ function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}
     PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED'}); return {saved:true}; }); }
 /* ---------- Meta Conversions API: server-side Purchase, same event_id as the browser (order number) so Meta de-duplicates ---------- */
 function capiToken_(){ return s_(PropertiesService.getScriptProperties().getProperty('META_CAPI_TOKEN')); }
-function capiPurchase_(o){ try{ var tok=capiToken_(), pid=s_(cfg_('META_PIXEL_ID','4070491463245114')).trim(); if(!tok||!pid) return;
-  var items=where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)), ph=s_(o.PHONE).replace(/\D/g,''); if(ph.charAt(0)==='0') ph='2'+ph;
-  var nm=s_(o.CUSTOMER_NAME).trim().toLowerCase().split(/\s+/), ud={country:[hash_('eg')]}; if(ph) ud.ph=[hash_(ph)]; if(s_(o.EMAIL)) ud.em=[hash_(s_(o.EMAIL).trim().toLowerCase())]; if(nm[0]) ud.fn=[hash_(nm[0])]; if(nm.length>1) ud.ln=[hash_(nm[nm.length-1])]; if(s_(o.DELIVERY_GOVERNORATE)) ud.ct=[hash_(s_(o.DELIVERY_GOVERNORATE).toLowerCase().replace(/[^a-z]/g,''))];
+/* user_data for CAPI: hashed phone/email/name/city + raw fbp/fbc/user agent (Meta matches these to the browser event) */
+function capiUD_(x){ var ud={country:[hash_('eg')]}, ph=s_(x.phone).replace(/\D/g,''); if(ph.charAt(0)==='0') ph='2'+ph; if(/^20\d{10}$/.test(ph)) ud.ph=[hash_(ph)];
+  var em=s_(x.email).trim().toLowerCase(); if(/@/.test(em)) ud.em=[hash_(em)];
+  var nm=s_(x.name).trim().toLowerCase().split(/\s+/).filter(String); if(nm[0]) ud.fn=[hash_(nm[0])]; if(nm.length>1) ud.ln=[hash_(nm[nm.length-1])];
+  var ct=s_(x.city).toLowerCase().replace(/[^a-z]/g,''); if(ct) ud.ct=[hash_(ct)];
+  if(/^fb\.\d\.\d+\.[\w.-]+$/.test(s_(x.fbp))) ud.fbp=s_(x.fbp); if(/^fb\.\d\.\d+\.[\w.-]+$/.test(s_(x.fbc))) ud.fbc=s_(x.fbc);
+  if(s_(x.ua)) ud.client_user_agent=s_(x.ua).slice(0,400); if(s_(x.extId)) ud.external_id=[hash_(s_(x.extId))]; return ud; }
+function capiSend_(ev){ var tok=capiToken_(), pid=s_(cfg_('META_PIXEL_ID','4070491463245114')).trim(); if(!tok||!pid) return null;
+  var r=UrlFetchApp.fetch('https://graph.facebook.com/v19.0/'+pid+'/events?access_token='+encodeURIComponent(tok),{method:'post',contentType:'application/json',payload:JSON.stringify({data:[ev]}),muteHttpExceptions:true}); return r; }
+var CAPI_BROWSER_EVENTS={ViewContent:1,AddToCart:1,InitiateCheckout:1};
+function capiEvent_(p){ var name=s_(p.eventName); if(!CAPI_BROWSER_EVENTS[name]) throw err_('CAPI_EVENT_INVALID','Unsupported event.'); var id=s_(p.eventId); if(!/^[A-Za-z0-9_.-]{6,80}$/.test(id)) throw err_('CAPI_EVENT_INVALID','Bad event id.');
+  if(!capiToken_()) return {sent:false};
+  var cd={currency:'EGP',value:Math.max(0,Math.min(1e6,money_(num_(p.value,0))))}; if(Array.isArray(p.contentIds)) cd.content_ids=p.contentIds.slice(0,20).map(function(x){return s_(x).slice(0,40);}); cd.content_type='product'; if(p.numItems!=null) cd.num_items=Math.max(0,Math.min(200,Math.floor(num_(p.numItems,0)))); if(s_(p.contentName)) cd.content_name=s_(p.contentName).slice(0,80);
+  var url=s_(p.url).slice(0,500); if(url.indexOf(siteBase_())!==0) url=siteBase_();
+  var ev={event_name:name,event_time:Math.floor(Date.now()/1000),event_id:id,action_source:'website',event_source_url:url,user_data:capiUD_(p),custom_data:cd};
+  try{ var r=capiSend_(ev); return {sent:!!r&&r.getResponseCode()===200}; }catch(e){ return {sent:false}; } }
+function capiCtxSave_(orderId,p){ try{ var c={fbp:s_(p.fbp).slice(0,120),fbc:s_(p.fbc).slice(0,300),ua:s_(p.ua).slice(0,400)}; if(c.fbp||c.fbc||c.ua) PropertiesService.getScriptProperties().setProperty('CAPI_CTX_'+orderId,JSON.stringify(c)); }catch(_){} }
+function capiPurchase_(o){ try{ if(!capiToken_()) return;
+  var items=where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)), pr=PropertiesService.getScriptProperties(), ck='CAPI_CTX_'+s_(o.ORDER_ID), ctx={}; try{ ctx=JSON.parse(pr.getProperty(ck)||'{}'); }catch(_){}
+  var ud=capiUD_({phone:o.PHONE,email:o.EMAIL,name:o.CUSTOMER_NAME,city:o.DELIVERY_GOVERNORATE,fbp:ctx.fbp,fbc:ctx.fbc,ua:ctx.ua,extId:o.CUSTOMER_ID});
   var ev={event_name:'Purchase',event_time:Math.floor(Date.now()/1000),event_id:s_(o.ORDER_NUMBER),action_source:'website',event_source_url:siteBase_(),user_data:ud,
     custom_data:{currency:s_(o.CURRENCY)||'EGP',value:num_(o.TOTAL,0),content_type:'product',content_ids:items.map(function(i){return s_(i.PRODUCT_ID);}),num_items:items.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0)}};
-  var r=UrlFetchApp.fetch('https://graph.facebook.com/v19.0/'+pid+'/events?access_token='+encodeURIComponent(tok),{method:'post',contentType:'application/json',payload:JSON.stringify({data:[ev]}),muteHttpExceptions:true});
+  var r=capiSend_(ev); if(!r) return; try{ pr.deleteProperty(ck); }catch(_){}
   audit_('SYSTEM','META','CAPI_PURCHASE','ORDER',s_(o.ORDER_ID),null,{code:r.getResponseCode(),body:r.getContentText().slice(0,200)},null);
  }catch(e){ console.error('CAPI '+e); } }
 function w_saveMetaCapi_(p,sess){ var v=s_(p.token).trim(), pr=PropertiesService.getScriptProperties();
