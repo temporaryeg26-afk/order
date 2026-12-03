@@ -636,7 +636,7 @@ function createOrder_(p){
     var props=PropertiesService.getScriptProperties(), ikey='TEMP_ORDER_IDEMP_'+hash_(sess.customerId+'|'+idem), prev=props.getProperty(ikey);
     if(prev){ var po=find_('ORDERS','ORDER_ID',prev); if(po){ var again={status:'ALREADY_CREATED',order:orderPublic_(po,[]),confirmation:confPublic_(find_('ORDER_CONFIRMATIONS','ORDER_ID',prev)),payment:{provider:up_(po.PAYMENT_METHOD)!=='COD'?'PAYMOB':'COD'}};
       if(again.payment.provider==='PAYMOB'&&up_(po.ORDER_STATUS)==='PENDING'&&paymentStatusFor_(po)!=='PAID') again.payment.checkoutUrl=pmIntention_(po,where_('ORDER_ITEMS','ORDER_ID',prev)).checkoutUrl; return again; } }
-    var guest=isGuest_(sess.customer), email=guest?email_(p.email):s_(sess.customer.EMAIL);
+    var guest=isGuest_(sess.customer), email=guest?(s_(p.email).trim()?email_(p.email):''):s_(sess.customer.EMAIL);
     var name=req_(p.name,'CUSTOMER_NAME_REQUIRED',200), phone=phone_(p.phone), gov=req_(p.governorate,'GOVERNORATE_REQUIRED',150), area=req_(p.area,'AREA_REQUIRED',200), address=req_(p.address,'DELIVERY_ADDRESS_REQUIRED',500);
     if(address.length<5) throw err_('DELIVERY_ADDRESS_TOO_SHORT','Please enter your full address.');
     var dob=s_(p.dateOfBirth).slice(0,10);
@@ -1841,8 +1841,9 @@ function leadUpsert_(id,patch){ if(!id) return; leadsSheet_(); var t=now_(), ex=
   else insert_('CHECKOUT_LEADS',Object.assign({LEAD_ID:id,CREATED_AT:t,UPDATED_AT:t,STATUS:'STARTED'},patch)); }
 function leadByOrder_(orderId,status){ try{ leadsSheet_(); var l=find_('CHECKOUT_LEADS','ORDER_ID',orderId); if(l) patch_('CHECKOUT_LEADS',l._row,{STATUS:status,UPDATED_AT:now_()}); }catch(e){ console.error('LEAD '+e); } }
 function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw err_('LEAD_INVALID','Invalid lead.');
-  var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''); if(!name||!/^01\d{9}$/.test(phone)) throw err_('LEAD_INVALID','Name and phone required.');
-  return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:"'"+phone,INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
+  var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''), em=lo_(p.email); if(phone.indexOf('20')===0&&phone.length===12) phone='0'+phone.slice(2);
+  var okPhone=/^01\d{9}$/.test(phone), okEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); if(!name||(!okPhone&&!okEmail)) throw err_('LEAD_INVALID','Name and phone required.');
+  return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:okPhone?"'"+phone:T_(em),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
     PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED'}); return {saved:true}; }); }
 /* ---------- Meta Conversions API: server-side Purchase, same event_id as the browser (order number) so Meta de-duplicates ---------- */
 function capiToken_(){ return s_(PropertiesService.getScriptProperties().getProperty('META_CAPI_TOKEN')); }
@@ -1943,6 +1944,7 @@ function foundersJoin_(p){
 
 /* ---------- Order-received email (paid online orders) ---------- */
 function sendOrderReceived_(o){
+  if(!/@/.test(s_(o.EMAIL))) return;
   var brand=s_(cfg_('BRAND_NAME','TEMPORARY™')), cur=s_(o.CURRENCY), items=where_('ORDER_ITEMS','ORDER_ID',o.ORDER_ID), days=cfgNum_('DELIVERY_WORKING_DAYS',8);
   var rows=items.map(function(i){ return '<tr><td style="padding:8px 0;border-bottom:1px solid #eee">'+escHtml_(i.PRODUCT_NAME)+' · '+escHtml_(i.DESIGN_NAME)+'<br><span style="color:#777;font-size:12px">'+escHtml_(i.COLOR)+' · '+escHtml_(i.SIZE)+' · '+escHtml_(i.DESIGN_SIDE)+' '+escHtml_(i.DESIGN_PRINT_SIZE)+'cm × '+num_(i.QUANTITY,1)+'</span></td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">'+num_(i.LINE_TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</td></tr>'; }).join('');
   var site=siteBase_();
