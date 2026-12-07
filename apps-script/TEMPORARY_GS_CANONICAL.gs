@@ -2162,3 +2162,7 @@ function TEMPORARY_RESTORE_BOULEVARD(){ return withLock_(function(){ var id='PRD
   keep.CARE_EN=s_(find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU').CARE_EN); keep.CARE_AR=s_(find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU').CARE_AR); keep.UPDATED_AT=now_();
   patch_('PRODUCTS',row._row,keep); rows_('COLLECTION_MOCKUP_PLACEMENTS').filter(function(x){return s_(x.PRODUCT_ID)===id;}).forEach(function(x){ patch_('COLLECTION_MOCKUP_PLACEMENTS',x._row,{PRODUCT_NAME:keep.PRODUCT_NAME}); });
   audit_('SYSTEM','ADMIN','PRODUCT_RESTORED','PRODUCT',id,null,keep,null); bumpRevision_(); console.log(JSON.stringify({name:keep.PRODUCT_NAME,price:keep.PRICE,code:keep.PRODUCT_CODE,order:keep.DISPLAY_ORDER,desc:s_(keep.DESCRIPTION).slice(0,40)})); }); }
+/* ================= ONE-OFF: same wash/iron care text on every product (copied from Parasola) ================= */
+function TEMPORARY_CARE_ALL(){ return withLock_(function(){ var src=find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU'), n=0; if(!/Turn the piece/.test(s_(src.CARE_EN))) throw new Error('Source care text missing');
+  rows_('PRODUCTS').forEach(function(r){ if(s_(r.CARE_EN)===s_(src.CARE_EN)&&s_(r.CARE_AR)===s_(src.CARE_AR)) return; patch_('PRODUCTS',r._row,{CARE_EN:s_(src.CARE_EN),CARE_AR:s_(src.CARE_AR),UPDATED_AT:now_()}); n++; });
+  bumpRevision_(); console.log(JSON.stringify({updated:n})); }); }
