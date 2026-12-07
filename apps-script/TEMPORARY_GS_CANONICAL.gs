@@ -2154,3 +2154,11 @@ function TEMPORARY_FIX_REVIEWS(){ return withLock_(function(){ var rows=rows_('R
     var d=s_(r.DESIGN), k=/keep/i.test(d), sm=/smart/i.test(d), nd=k&&sm?'Keep it real + Too SMART':k?'Keep it real':sm?'Too SMART':d;
     patch_('REVIEWS',r._row,{CREATED_AT:new Date(t),APPROVED_AT:new Date(t+3600000),CONSENT_AT:new Date(t),DESIGN:nd,UPDATED_AT:now_()}); out++; });
   bumpRevision_(); audit_('SYSTEM','ADMIN','REVIEW_DATES_FIXED','REVIEW','',null,{rows:out},null); console.log(JSON.stringify({fixed:out})); return out; }); }
+/* ================= ONE-OFF: restore a product from its last good audit snapshot (run from the editor) ================= */
+function TEMPORARY_RESTORE_BOULEVARD(){ return withLock_(function(){ var id='PRD-XN47ED7U', good=null;
+  rows_('AUDIT_LOG').forEach(function(a){ if(s_(a.ENTITY_ID)!==id||up_(a.ACTION)!=='PRODUCT_UPDATED') return; try{ var o=JSON.parse(s_(a.OLD_VALUE)); if(/boulevard/i.test(s_(o.PRODUCT_NAME))) good=o; }catch(_){} });
+  if(!good) throw new Error('No good snapshot found');
+  var row=find_('PRODUCTS','PRODUCT_ID',id), keep={}; ['PRODUCT_CODE','PRODUCT_NAME','PRODUCT_NAME_AR','PRODUCT_TYPE','CATEGORY','DESCRIPTION','DESCRIPTION_AR','MATERIAL','MATERIAL_AR','FIT','FIT_AR','FIT_NOTE','FIT_NOTE_AR','GSM','CONSTRUCTION','CONSTRUCTION_AR','LINING','LINING_AR','TAGLINE','TAGLINE_AR','SIZE_CHART_TYPE','CARE_ICONS','FABRIC_IMAGE_URL','PRICE','ACTIVE','DISPLAY_ORDER','CURRENCY'].forEach(function(k){ if(k in good) keep[k]=good[k]; });
+  keep.CARE_EN=s_(find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU').CARE_EN); keep.CARE_AR=s_(find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU').CARE_AR); keep.UPDATED_AT=now_();
+  patch_('PRODUCTS',row._row,keep); rows_('COLLECTION_MOCKUP_PLACEMENTS').filter(function(x){return s_(x.PRODUCT_ID)===id;}).forEach(function(x){ patch_('COLLECTION_MOCKUP_PLACEMENTS',x._row,{PRODUCT_NAME:keep.PRODUCT_NAME}); });
+  audit_('SYSTEM','ADMIN','PRODUCT_RESTORED','PRODUCT',id,null,keep,null); bumpRevision_(); console.log(JSON.stringify({name:keep.PRODUCT_NAME,price:keep.PRICE,code:keep.PRODUCT_CODE,order:keep.DISPLAY_ORDER,desc:s_(keep.DESCRIPTION).slice(0,40)})); }); }
