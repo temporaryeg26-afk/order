@@ -31,8 +31,9 @@
  * ===================================================================== */
 var SCHEMA = {
   REVIEWS: ['REVIEW_ID','ORDER_NUMBER','ORDER_LINE','PRODUCT','DESIGN','COLOUR','SIZE','PRINT_SIZE','RATING','FIT','TEXT','PHOTO_URLS','DISPLAY_NAME','CONSENT_AT','STATUS','BRAND_REPLY','REASON','CREATED_AT','APPROVED_AT','APPROVED_BY','SOURCE','CUSTOMER_NAME','CONSENT_REF','FLAG','UPDATED_AT'],
+  CART_REMINDERS: ['KEY','EMAIL','STAGE','SENT_AT','REF'],
   REVIEW_TOKENS: ['TOKEN','ORDER_ID','ORDER_NUMBER','ORDER_LINE','EMAIL','CREATED_AT','SEND_AFTER','SENT_AT','USED_AT'],
-  CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS'],
+  CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','EMAIL','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS'],
   CONFIG: ['KEY','VALUE','DESCRIPTION','UPDATED_AT'],
   PRODUCTS: ['PRODUCT_ID','PRODUCT_CODE','PRODUCT_NAME','PRODUCT_NAME_AR','PRODUCT_TYPE','CATEGORY','DESCRIPTION','DESCRIPTION_AR','MATERIAL','FIT','GSM','CONSTRUCTION','CARE_EN','CARE_AR','PRICE','CURRENCY','SIZES','COLORS','ACTIVE','DISPLAY_ORDER','CREATED_AT','UPDATED_AT',
     'TAGLINE','TAGLINE_AR','MATERIAL_AR','LINING','LINING_AR','FIT_AR','FIT_NOTE','FIT_NOTE_AR','CONSTRUCTION_AR','CARE_ICONS','FABRIC_IMAGE_URL','SIZE_CHART_TYPE','SPEC_TEMPLATE'],
@@ -675,7 +676,7 @@ function createOrder_(p){
       var cpatch={FULL_NAME:name,PHONE:T_(phone),DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,UPDATED_AT:t}; if(dob) cpatch.DATE_OF_BIRTH=T_(dob); if(guest) cpatch.EMAIL=email;
       patch_('CUSTOMERS',find_('CUSTOMERS','CUSTOMER_ID',sess.customerId)._row,cpatch);
       capiCtxSave_(orderId,p);
-      try{ if(p.leadId) leadUpsert_(s_(p.leadId).slice(0,64),{NAME:T_(name),PHONE:"'"+s_(phone).replace(/\D/g,''),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(gov),ORDER_ID:orderId,ORDER_NUMBER:s_(order.ORDER_NUMBER),PAYMENT_TYPE:dep?'deposit':'full',AMOUNT_DUE_NOW:payNow,ORDER_TOTAL:total,PIECES:oi.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0),STATUS:online?'PAYMENT_OPENED':'PAID'}); }catch(le){ console.error('LEAD '+le); }
+      try{ if(p.leadId) leadUpsert_(s_(p.leadId).slice(0,64),{NAME:T_(name),EMAIL:T_(s_(email)),PHONE:"'"+s_(phone).replace(/\D/g,''),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(gov),ORDER_ID:orderId,ORDER_NUMBER:s_(order.ORDER_NUMBER),PAYMENT_TYPE:dep?'deposit':'full',AMOUNT_DUE_NOW:payNow,ORDER_TOTAL:total,PIECES:oi.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0),STATUS:online?'PAYMENT_OPENED':'PAID'}); }catch(le){ console.error('LEAD '+le); }
       SpreadsheetApp.flush();
       props.setProperty(ikey,orderId);
     }catch(e){
@@ -1561,7 +1562,7 @@ function TEMPORARY_MINUTE_JOB(){
   MEMO={};
 }
 function TEMPORARY_DAILY_JOB(){
-  sendReviewRequests_();
+  sendReviewRequests_(); sendBagReminders_();
   withLock_(function(){
     var cutoff=Date.now()-37*86400000;
     ['CUSTOMER_SESSIONS','ADMIN_SESSIONS'].forEach(function(n){ deleteRows_(n,rows_(n).filter(function(r){return (s_(r.REVOKED_AT)||ms_(r.EXPIRES_AT)<Date.now())&&ms_(r.UPDATED_AT||r.CREATED_AT)<cutoff;}).map(function(r){return r._row;})); });
@@ -1839,7 +1840,8 @@ function pmBool_(v){ return v===true||lo_(v)==='true'; }
 function pmOrderFromRef_(ref){ ref=s_(ref); var i=ref.lastIndexOf('-P'); return i>0?ref.slice(0,i):ref; }
 /* Idempotent: the webhook and the customer's return page can both call this. */
 /* ---------- checkout leads: every started checkout, paid or not (started → payment_opened → paid / failed) ---------- */
-function leadsSheet_(){ var ss=db_(), s=ss.getSheetByName('CHECKOUT_LEADS'); if(!s){ s=ss.insertSheet('CHECKOUT_LEADS'); s.getRange(1,1,1,SCHEMA.CHECKOUT_LEADS.length).setValues([SCHEMA.CHECKOUT_LEADS]); s.setFrozenRows(1); } return s; }
+function ensureCols_(sh,cols){ var h=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(String), miss=cols.filter(function(c){return h.indexOf(c)<0;}); if(miss.length){ sh.getRange(1,h.filter(String).length+1,1,miss.length).setValues([miss]); SpreadsheetApp.flush(); } return sh; }
+function leadsSheet_(){ var ss=db_(), s=ss.getSheetByName('CHECKOUT_LEADS'); if(!s){ s=ss.insertSheet('CHECKOUT_LEADS'); s.getRange(1,1,1,SCHEMA.CHECKOUT_LEADS.length).setValues([SCHEMA.CHECKOUT_LEADS]); s.setFrozenRows(1); } else ensureCols_(s,['EMAIL']); return s; }
 var LEAD_RANK={STARTED:1,PAYMENT_OPENED:2,FAILED:3,PAID:4};
 function leadUpsert_(id,patch){ if(!id) return; leadsSheet_(); var t=now_(), ex=find_('CHECKOUT_LEADS','LEAD_ID',id);
   if(ex){ if(patch.STATUS&&ex.STATUS&&(LEAD_RANK[up_(ex.STATUS)]||0)>(LEAD_RANK[up_(patch.STATUS)]||0)&&up_(patch.STATUS)!=='PAYMENT_OPENED') delete patch.STATUS; patch.UPDATED_AT=t; patch_('CHECKOUT_LEADS',ex._row,patch); }
@@ -1848,7 +1850,7 @@ function leadByOrder_(orderId,status){ try{ leadsSheet_(); var l=find_('CHECKOUT
 function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw err_('LEAD_INVALID','Invalid lead.');
   var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''), em=lo_(p.email); if(phone.indexOf('20')===0&&phone.length===12) phone='0'+phone.slice(2);
   var okPhone=/^01\d{9}$/.test(phone), okEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); if(!name||(!okPhone&&!okEmail)) throw err_('LEAD_INVALID','Name and phone required.');
-  return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:okPhone?"'"+phone:T_(em),INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
+  return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:okPhone?"'"+phone:'',EMAIL:okEmail?T_(em):'',INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
     PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED'}); return {saved:true}; }); }
 /* ---------- Meta Conversions API: server-side Purchase, same event_id as the browser (order number) so Meta de-duplicates ---------- */
 function capiToken_(){ return s_(PropertiesService.getScriptProperties().getProperty('META_CAPI_TOKEN')); }
@@ -1881,6 +1883,55 @@ function w_saveMetaCapi_(p,sess){ var v=s_(p.token).trim(), pr=PropertiesService
   if(p.clear===true){ pr.deleteProperty('META_CAPI_TOKEN'); audit_('ADMIN',sess.adminId,'META_CAPI_CLEARED','CONFIG','META_CAPI',null,{},null); }
   else if(v){ if(v.length<30||v.length>600||/\s/.test(v)) throw err_('CAPI_TOKEN_INVALID','That token does not look right. Copy it again from Meta Events Manager.'); pr.setProperty('META_CAPI_TOKEN',v); audit_('ADMIN',sess.adminId,'META_CAPI_SET','CONFIG','META_CAPI',null,{},null); }
   return {capiSet:!!capiToken_()}; }
+/* ================= ABANDONED BAG REMINDERS (2 and 5 days, Egyptian Arabic) ================= */
+function bagReminderHtml_(stage,name,items,site){ var hi=name?('أهلاً '+escHtml_(name)+'،'):'أهلاً،';
+  var list=items.map(function(i){return '<li style="margin:4px 0">'+escHtml_(i)+'</li>';}).join('');
+  var body=stage===1?
+   '<p>'+hi+'</p><p>لاحظنا إنك سبت القطع دي في الشنطة:</p><ul style="padding-inline-start:18px">'+list+'</ul><p>كل قطعة من TEMPORARY بتتعمل مخصوص بعد الطلب، وكل تصميم معمول منه ٢٠٠ قطعة بس ومش هيتعمل تاني.</p><p>تقدر تحجز دلوقتي بعربون والباقي تدفعه عند الاستلام، والتوصيل مجاني لو طلبت قطعتين أو أكتر.</p>'
+  :'<p>'+hi+'</p><p>ده تذكير أخير بالقطع اللي في شنطتك:</p><ul style="padding-inline-start:18px">'+list+'</ul><p>لو لسه حابب تكمّل، طلبك مستنيك بنفس الطريقة: عربون دلوقتي والباقي عند الاستلام، وبيوصلك خلال ٨ أيام عمل كحد أقصى.</p><p>ولو عندك أي سؤال عن المقاس أو التصميم، رد على الإيميل ده وهنساعدك.</p>';
+  return '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#2A211C;background:#F1E7D7;padding:28px;max-width:560px;line-height:1.8"><div style="font-family:Georgia,serif;font-size:22px;letter-spacing:.12em;margin-bottom:16px" dir="ltr">TEMPORARY™</div>'+body+
+   '<p style="margin:24px 0"><a href="'+site+'#/" style="display:inline-block;background:#A5684D;color:#FBF7EF;padding:12px 24px;text-decoration:none">كمّل طلبك</a></p><p style="font-size:12px;color:#6F6257">لو مش حابب توصلك رسايل زي دي، رد على الإيميل ده بكلمة «إلغاء» ومش هنبعتلك تاني.</p></div>'; }
+function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var sent={}, now=Date.now(), site=siteBase_(), DAY=86400000, out=0;
+  rows_('CART_REMINDERS').forEach(function(r){ sent[s_(r.KEY)+'|'+s_(r.STAGE)]=1; sent['em|'+lo_(r.EMAIL)+'|'+s_(r.STAGE)+'|'+Utilities.formatDate(new Date(r.SENT_AT),'Africa/Cairo','yyyyMMdd')]=1; });
+  var paidEmails={}; rows_('ORDERS').forEach(function(o){ if(ms_(o.CREATED_AT)>now-10*DAY) paidEmails[lo_(o.EMAIL)]=1; });
+  var cands=[];
+  rows_('CARTS').forEach(function(c){ if(up_(c.STATUS)!=='ACTIVE'||num_(c.ITEM_COUNT,0)<1) return; var em=lo_(c.EMAIL); var cu=null; if(!/@/.test(em)&&s_(c.CUSTOMER_ID)){ cu=find_('CUSTOMERS','CUSTOMER_ID',s_(c.CUSTOMER_ID)); em=lo_(cu&&cu.EMAIL); } if(!/@/.test(em)) return;
+    var items=where_('CART_ITEMS','CART_ID',s_(c.CART_ID)).map(function(i){return s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)+' · '+s_(i.COLOR)+' · '+s_(i.SIZE)+(num_(i.QUANTITY,1)>1?' × '+num_(i.QUANTITY,1):'');});
+    cands.push({key:'cart:'+s_(c.CART_ID),email:em,name:s_(cu&&cu.FULL_NAME).split(/\s+/)[0],since:ms_(c.LAST_ACTIVE_AT||c.UPDATED_AT),items:items}); });
+  try{ rows_('CHECKOUT_LEADS').forEach(function(l){ if(up_(l.STATUS)==='PAID') return; var em=lo_(l.EMAIL||(/@/.test(s_(l.PHONE))?l.PHONE:'')); if(!/@/.test(em)) return; cands.push({key:'lead:'+s_(l.LEAD_ID),email:em,name:s_(l.NAME).split(/\s+/)[0],since:ms_(l.UPDATED_AT||l.CREATED_AT),items:s_(l.ITEMS).split(' | ').filter(String)}); }); }catch(_){}
+  var doneEm={};
+  cands.forEach(function(x){ if(!x.items.length||paidEmails[x.email]) return; var age=now-x.since; var stage=age>=5*DAY?2:age>=2*DAY?1:0; if(!stage||age>12*DAY) return;
+    if(sent[x.key+'|'+stage]||doneEm[x.email+'|'+stage]) return; if(stage===2&&!sent[x.key+'|1']&&!doneEm[x.email+'|1']){} 
+    if(rows_('CART_REMINDERS').some(function(r){return lo_(r.EMAIL)===x.email&&s_(r.STAGE)===String(stage)&&ms_(r.SENT_AT)>now-6*DAY;})) return;
+    try{ MailApp.sendEmail({to:x.email,subject:stage===1?'قطعتك لسه مستنياك في الشنطة · TEMPORARY':'تذكير أخير بشنطتك · TEMPORARY',htmlBody:bagReminderHtml_(stage,x.name,x.items,site),body:'قطعتك لسه في الشنطة: '+site,name:'TEMPORARY'});
+      insert_('CART_REMINDERS',{KEY:x.key,EMAIL:x.email,STAGE:stage,SENT_AT:now_(),REF:x.key}); doneEm[x.email+'|'+stage]=1; out++; }catch(e){ console.error('BAGMAIL '+e); } });
+  if(out) audit_('SYSTEM','MAIL','BAG_REMINDERS_SENT','CART','',null,{sent:out},null);
+ }catch(e){ console.error('BAGREM '+e); } }
+/* ================= ONE-OFF: switch Sheet to the new mockups (run once from the editor) ================= */
+var V2_FILES=["crew-black", "crew-blue", "crew-brown", "crew-huntergreen", "crew-silver", "crew-white", "hoodie-black", "hoodie-blue", "hoodie-brown", "hoodie-huntergreen", "hoodie-pink", "hoodie-silver", "hoodie-white", "khood-black", "khood-huntergreen", "khood-pink", "khood-white", "ktee-black", "ktee-blue", "ktee-green", "ktee-white", "tee-black", "tee-blue", "tee-burgundy", "tee-green", "tee-huntergreen", "tee-white"], V2_PLC={"hoodie":{"D20":[14.42,37.54,75],"D30":[17.58,38.67,75],"L":[5.0,29.8,29.3]},"crew":{"D20":[14.29,29.39,75],"D30":[17.42,34.75,75],"L":[5.0,29.16,28.5]},"tee":{"D20":[14.36,30.96,75],"D30":[17.51,34.94,75],"L":[5.0,30.11,28.5]},"khood":{"D20":[13.73,40.6,75.5],"D30":[16.75,40.92,75.5],"L":[4.6,33.56,31.5]},"ktee":{"D20":[13.7,33.84,75],"D30":[16.7,38.12,75],"L":[4.7,34.01,31.5]}};
+function v2kind_(n){ n=lo_(n); if(/kid/.test(n)) return /hood/.test(n)?'khood':(/tee|t-shirt|shirt/.test(n)?'ktee':''); if(/long/.test(n)) return ''; if(/hood/.test(n)) return 'hoodie'; if(/crew/.test(n)) return 'crew'; if(/tee|t-shirt|shirt/.test(n)) return 'tee'; return ''; }
+function v2col_(c){ return lo_(c).replace(/^pure\s*/,'').replace(/\s*grey$/,'').replace(/\s+/g,''); }
+function TEMPORARY_V2_MIGRATE(){ return withLock_(function(){ var RAW='https://raw.githubusercontent.com/temporaryeg26-afk/order/main/mockups/v2/', t=now_(), log={assets:0,offJpeg:0,brown:0,plc:0,plcNew:0};
+  setCfg_('LOGO_PRINT_CM','4','Chest patch size in cm');
+  var prods=rows_('PRODUCTS');
+  rows_('PRODUCT_ASSETS').forEach(function(a){ if(up_(a.ASSET_TYPE)!=='MOCKUP') return; var pr=prods.filter(function(x){return s_(x.PRODUCT_ID)===s_(a.PRODUCT_ID);})[0]; if(!pr) return; var k=v2kind_(pr.PRODUCT_NAME), f=k&&k+'-'+v2col_(a.COLOR);
+    if(/\.jpe?g$/i.test(s_(a.ASSET_URL))){ patch_('PRODUCT_ASSETS',a._row,{ACTIVE:'FALSE',UPDATED_AT:t}); log.offJpeg++; return; }
+    if(f&&V2_FILES.indexOf(f)>=0){ patch_('PRODUCT_ASSETS',a._row,{ASSET_URL:RAW+f+'.webp',ASSET_PATH:'/mockups/v2/'+f+'.webp',ACTIVE:'TRUE',UPDATED_AT:t}); log.assets++; } });
+  prods.forEach(function(pr){ var k=v2kind_(pr.PRODUCT_NAME); if((k!=='hoodie'&&k!=='crew')||!/premium/i.test(s_(pr.PRODUCT_NAME))) return;
+    var has=rows_('PRODUCT_ASSETS').some(function(a){return s_(a.PRODUCT_ID)===s_(pr.PRODUCT_ID)&&lo_(a.COLOR)==='brown'&&up_(a.ASSET_TYPE)==='MOCKUP';});
+    if(!has){ insert_('PRODUCT_ASSETS',{ASSET_ID:'AST-'+up_(s_(pr.PRODUCT_NAME)).replace(/[^A-Z0-9]+/g,'_')+'-BROWN',PRODUCT_ID:s_(pr.PRODUCT_ID),COLOR:'Brown',ASSET_TYPE:'MOCKUP',ASSET_PATH:'/mockups/v2/'+k+'-brown.webp',ASSET_URL:RAW+k+'-brown.webp',ACTIVE:'TRUE',DISPLAY_ORDER:9,CREATED_AT:t,UPDATED_AT:t}); log.brown++; } });
+  var byKey={}; rows_('PLACEMENTS').forEach(function(r){ var k=placementKey_(r.PRODUCT_ID,r.COLOR,r.ARTWORK_TYPE||(s_(r.DESIGN_ID)?'DESIGN':'LOGO'),r.DESIGN_ID,r.SIDE,r.PRINT_SIZE); if(!byKey[k]) byKey[k]=r; });
+  var designs=rows_('DESIGNS').map(function(d){return s_(d.DESIGN_ID);}), ins=[];
+  function put(pid,col,type,did,side,ps,v){ var k=placementKey_(pid,col,type,did,side,ps), g={WIDTH:v[0],HEIGHT:v[0],TOP:v[1],LEFT:v[2],ROTATION:0,OPACITY:1,ACTIVE:'TRUE',UPDATED_AT:t,NOTES:'V2 MOCKUP'};
+    if(byKey[k]){ patch_('PLACEMENTS',byKey[k]._row,g); log.plc++; } else { ins.push(Object.assign({PLACEMENT_ID:uuid_('PLC'),PRODUCT_ID:pid,DESIGN_ID:did,COLOR:col,ARTWORK_TYPE:type,SIDE:side,PRINT_SIZE:ps,PRINT_WIDTH_CM:ps,PRINT_HEIGHT_CM:ps},g)); log.plcNew++; } }
+  prods.forEach(function(pr){ var k=v2kind_(pr.PRODUCT_NAME); if(!k) return; var pid=s_(pr.PRODUCT_ID), q=V2_PLC[k];
+    var cols={}; rows_('PRODUCT_ASSETS').forEach(function(a){ if(s_(a.PRODUCT_ID)===pid&&up_(a.ASSET_TYPE)==='MOCKUP'&&up_(a.ACTIVE)!=='FALSE') cols[s_(a.COLOR)]=1; });
+    Object.keys(cols).forEach(function(col){ if(V2_FILES.indexOf(k+'-'+v2col_(col))<0) return;
+      designs.forEach(function(did){ put(pid,col,'DESIGN',did,'BACK',20,q.D20); put(pid,col,'DESIGN',did,'BACK',30,q.D30); });
+      put(pid,col,'LOGO','','FRONT',4,q.L); }); });
+  if(ins.length) insertMany_('PLACEMENTS',ins);
+  try{ var tl=rows_('CHECKOUT_LEADS').filter(function(l){return s_(l.NAME)==='TEST LEAD';}).map(function(l){return l._row;}); if(tl.length) deleteRows_('CHECKOUT_LEADS',tl); log.testLeadDeleted=tl.length; }catch(_){}
+  bumpRevision_(); audit_('SYSTEM','MIGRATION','V2_MOCKUPS','CATALOG','',null,log,null); Logger.log(JSON.stringify(log)); return log; }); }
 /* ================= REVIEWS ================= */
 function sheetFor_(n){ var ss=db_(), sh=ss.getSheetByName(n); if(!sh){ sh=ss.insertSheet(n); sh.getRange(1,1,1,SCHEMA[n].length).setValues([SCHEMA[n]]); sh.setFrozenRows(1); } return sh; }
 var REV_BAD=/(https?:\/\/|www\.|\.com\b|\.net\b)/i, REV_PROF=/(fuck|shit|bitch|كس|شرموط|متناك|خول)/i;
