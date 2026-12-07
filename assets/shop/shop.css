@@ -320,3 +320,8 @@ html[data-theme=ivory] .marquee,html[data-theme=ivory] .ticker{display:none!impo
  .iv-card{display:grid;grid-template-columns:88px 1fr;grid-template-areas:"img t" "img c" "img b";text-align:start;align-items:center;gap:6px 14px;padding:12px}
  .iv-card img{grid-area:img;width:88px}.iv-card h3{grid-area:t;font-size:14px}.iv-card .iv-cnt{grid-area:c}.iv-card .iv-btn{grid-area:b;min-height:40px;justify-self:start}}
 .sp-fig.v2{aspect-ratio:600/1500!important}
+
+.iv-worn{padding:clamp(40px,7vw,96px) clamp(20px,5vw,72px);text-align:center}.iv-worn h2{font-size:clamp(28px,3.4vw,44px);margin:10px 0 28px}
+.iv-vids{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:24px;justify-content:center}
+.iv-vid{margin:0}.iv-vid video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#D8D0C2;display:block}.iv-vid figcaption{font-size:13px;color:#4a3d34;margin-top:10px;line-height:1.5}
+@media(max-width:600px){.iv-vids{grid-template-columns:1fr 1fr;gap:12px}}

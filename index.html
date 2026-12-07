@@ -345,6 +345,7 @@ html[data-theme=ivory] h1,html[data-theme=ivory] h2,html[data-theme=ivory] .disp
 .ivp-cta{width:100%;min-height:56px;margin-top:24px;background:#A5684D;color:#FBF7EF;border:0;font:500 16px Inter,sans-serif;letter-spacing:.03em;cursor:pointer}.ivp-cta:hover{background:#8f5740}
 .ivp-facts{list-style:none;padding:0;margin:18px 0;font-size:14px;color:#4a3d34;display:grid;gap:6px}.ivp-facts li::before{content:"— ";color:#B58B55}
 .ivp-f{border-top:1px solid #D9CDB9;padding:14px 0}.ivp-f summary{cursor:pointer;font:500 16px Inter,sans-serif;list-style:none;min-height:28px}.ivp-f summary::after{content:"+";float:inline-end}.ivp-f[open] summary::after{content:"–"}.ivp-f>div{padding-top:10px;font-size:15px;line-height:1.6}
+.ivp-amb{margin:20px 0 0;max-width:260px}.ivp-amb video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#D8D0C2}.ivp-amb figcaption{font-size:12px;color:#4a3d34;margin-top:8px}
 .ivp-help{font-size:14px;margin-top:16px}.ivp-help a,.ivp-f a{color:#A5684D}
 .ivp button:focus-visible,.ivp a:focus-visible,.ivp summary:focus-visible{outline:2px solid #53604A;outline-offset:3px}
 @media(max-width:900px){.ivp{grid-template-columns:1fr}}
@@ -511,7 +512,7 @@ function isStage(id){return id==='rail'||id==='lineup'}
 const SHOP_IDS=['ivory','maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
 function isLayout(id){return SHOP_IDS.indexOf(id)>=0}
 let shopLoad=null;
-function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=7';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
+function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=8';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
 const SHOP_API=()=>Object.assign({},CINE_API,{hex:c=>COLOR_HEX[lc(c)]||'#888',cName:c=>cName(c),theme:()=>S.theme});
 function layoutView(withMuseum){return {title:withMuseum?'':plainT('navShop'),html:`<div class="cinehost sp-host" id="cineHost"></div><section class="section" id="gridWrap" style="display:none"><div class="wrap">${filtersHTML()}<div class="grid" id="grid">${gridHTML()}</div></div></section>${withMuseum&&S.customer?`<section class="section museum-wall"><div class="wrap"><div class="sh"><div><div class="mono">TEMPORARY™ · ${tx('archive')}</div><h2 class="st display">${tx('archiveMuseumTitle')}</h2></div><p class="muted">${tx('archiveMuseumSub')}</p></div><div class="mus" id="museum">${museumHTML()}</div></div></section>`:''}`,after:()=>{bindFilters();bindCards()}}}
 function cineInline(){if(isLayout(S.theme)&&$('#cineHost')){shopReady().then(()=>{const h=$('#cineHost');if(!h||h.firstChild||!isLayout(S.theme))return;const fail=()=>{const g=$('#gridWrap');if(g)g.style.display='';h.style.display='none'};h.addEventListener('cinefail',fail,{once:true});if(!TemporaryShop.mount(S.theme,SHOP_API(),h))fail()}).catch(()=>{const g=$('#gridWrap');if(g)g.style.display=''});return}
@@ -705,7 +706,7 @@ function ivGal(p,c){const k=v2kind(p),key=k+'-'+v2col(c),n=GIDX[key];if(!n)retur
 function ivCnt(d){if(!d)return '';const m=Number(d.productionLimit)||0,n=Math.max(0,Number(d.remaining)||0);if(!m)return '';if(d.soldOut||n<=0)return `<div class="ivp-cnt so">${esc(ivL('Sold out. Never restocked.','خلصت. مش هتتعمل تاني.'))}</div>`;return `<div class="ivp-cnt"><span>${esc(ivL(`${n} of ${m} left in this design`,`فاضل ${n} من ${m} في التصميم ده`))}</span><i style="--p:${Math.round(n/m*100)}%"></i></div>`}
 function ivProductView(r){const p=prod(r.id);if(!p)return VIEWS.notfound();const ds=designs();S.ivp=S.ivp&&S.ivp.id===p.productId?S.ivp:{id:p.productId,c:previewColor(p)||p.colors[0],d:(ds.find(d=>!d.soldOut)||ds[0]||{}).designId,ps:30,size:'',i:0};const st=S.ivp;
  const dep=DEP()?depUnit(p.price):0;
- const html=`<section class="ivp"><div class="ivp-g"><div class="ivp-main" id="ivpMain"></div><div class="ivp-cap"><span>${esc(ivL('Created visual','صورة توضيحية'))}</span><span id="ivpN"></span></div><div class="ivp-th" id="ivpTh"></div></div>
+ const html=`<section class="ivp"><div class="ivp-g"><div class="ivp-main" id="ivpMain"></div><div class="ivp-cap"><span>${esc(ivL('Created visual','صورة توضيحية'))}</span><span id="ivpN"></span></div><div class="ivp-th" id="ivpTh"></div><figure class="ivp-amb"><video preload="none" playsinline muted controls poster="./assets/ivory/amb/carolina.webp" aria-label="Carolina"><source src="./assets/ivory/amb/carolina.mp4" type="video/mp4"></video><figcaption><b>Carolina</b> · ${esc(ivL('Ambassador. Received the piece as a gift from TEMPORARY.','سفيرة. القطعة وصلتها هدية من TEMPORARY.'))}</figcaption></figure></div>
  <div class="ivp-d"><h1>${esc(pName(p))}</h1><div class="ivp-price">${esc(money(p.price,p.currency))}</div>
  ${dep&&dep<p.price?`<div class="ivp-res">${esc(ivL(`Reserve with ${money(dep,p.currency)}, pay the rest on delivery`,`احجز بـ ${money(dep,p.currency)} والباقي عند الاستلام`))}</div>`:''}
  <div class="ivp-l">${esc(ivL('Design','التصميم'))}</div><div class="ivp-ds" id="ivpDs"></div>
