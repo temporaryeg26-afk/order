@@ -30,7 +30,7 @@
  * 00. SCHEMA REGISTRY  (required columns; extra legacy columns are tolerated, never deleted)
  * ===================================================================== */
 var SCHEMA = {
-  REVIEWS: ['REVIEW_ID','ORDER_NUMBER','ORDER_LINE','PRODUCT','DESIGN','COLOUR','SIZE','PRINT_SIZE','RATING','FIT','TEXT','PHOTO_URLS','DISPLAY_NAME','CONSENT_AT','STATUS','BRAND_REPLY','REASON','CREATED_AT','APPROVED_AT','APPROVED_BY','SOURCE','CUSTOMER_NAME','CONSENT_REF','FLAG','UPDATED_AT'],
+  REVIEWS: ['REVIEW_ID','ORDER_NUMBER','ORDER_LINE','PRODUCT','DESIGN','COLOUR','SIZE','PRINT_SIZE','RATING','FIT','TEXT','PHOTO_URLS','DISPLAY_NAME','CONSENT_AT','STATUS','BRAND_REPLY','REASON','CREATED_AT','APPROVED_AT','APPROVED_BY','SOURCE','CUSTOMER_NAME','CONSENT_REF','FLAG','UPDATED_AT','CUSTOMER_ID','EDITED_AT'],
   CART_REMINDERS: ['KEY','EMAIL','STAGE','SENT_AT','REF'],
   REVIEW_TOKENS: ['TOKEN','ORDER_ID','ORDER_NUMBER','ORDER_LINE','EMAIL','CREATED_AT','SEND_AFTER','SENT_AT','USED_AT'],
   CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','EMAIL','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS','SOURCE','EARLY_ACCESS'],
@@ -1497,7 +1497,7 @@ var PUBLIC_ROUTES={
 };
 var CUSTOMER_ROUTES={
   googleauth:customerLogin_, sessionbootstrap:function(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),expiresAt:iso_(s.session.EXPIRES_AT)}; },
-  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, reviewtoken:reviewToken_, submitreview:submitReview_, capievent:capiEvent_, orders:customerOrders_, logout:customerLogout_,
+  context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, reviewtoken:reviewToken_, submitreview:submitReview_, myreviews:myReviews_, myreviewsave:myReviewSave_, capievent:capiEvent_, orders:customerOrders_, logout:customerLogout_,
   trackevent:trackEvent_, contactinquiry:contactInquiry_, confirmationdata:confirmationData_, confirmorder:confirmOrderFromToken_,
   guestsession:guestSession_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
 };
@@ -1935,7 +1935,7 @@ function TEMPORARY_V2_MIGRATE(){ return withLock_(function(){ var RAW='https://r
   try{ var tl=rows_('CHECKOUT_LEADS').filter(function(l){return s_(l.NAME)==='TEST LEAD';}).map(function(l){return l._row;}); if(tl.length) deleteRows_('CHECKOUT_LEADS',tl); log.testLeadDeleted=tl.length; }catch(_){}
   bumpRevision_(); audit_('SYSTEM','MIGRATION','V2_MOCKUPS','CATALOG','',null,log,null); Logger.log(JSON.stringify(log)); return log; }); }
 /* ================= REVIEWS ================= */
-function sheetFor_(n){ var ss=db_(), sh=ss.getSheetByName(n); if(!sh){ sh=ss.insertSheet(n); sh.getRange(1,1,1,SCHEMA[n].length).setValues([SCHEMA[n]]); sh.setFrozenRows(1); } return sh; }
+function sheetFor_(n){ var ss=db_(), sh=ss.getSheetByName(n); if(!sh){ sh=ss.insertSheet(n); sh.getRange(1,1,1,SCHEMA[n].length).setValues([SCHEMA[n]]); sh.setFrozenRows(1); } else if(n==='REVIEWS'){ var ck='cols_rv13'; if(!CacheService.getScriptCache().get(ck)){ ensureCols_(sh,['CUSTOMER_ID','EDITED_AT']); CacheService.getScriptCache().put(ck,'1',21600); } } return sh; }
 var REV_BAD=/(https?:\/\/|www\.|\.com\b|\.net\b)/i, REV_PROF=/(fuck|shit|bitch|كس|شرموط|متناك|خول)/i;
 function revPublic_(r){ return {id:s_(r.REVIEW_ID),product:s_(r.PRODUCT),design:s_(r.DESIGN),colour:s_(r.COLOUR),size:s_(r.SIZE),rating:num_(r.RATING,0),fit:s_(r.FIT),text:s_(r.TEXT),photos:s_(r.PHOTO_URLS)?s_(r.PHOTO_URLS).split('|'):[],name:s_(r.DISPLAY_NAME),date:s_(r.CREATED_AT)?Utilities.formatDate(new Date(r.CREATED_AT),'Africa/Cairo','yyyy-MM-dd'):'',reply:s_(r.BRAND_REPLY),source:s_(r.SOURCE)}; }
 function publicReviews_(){ try{ sheetFor_('REVIEWS'); return rows_('REVIEWS').filter(function(r){return up_(r.STATUS)==='APPROVED';}).map(revPublic_).sort(function(a,b){return a.date<b.date?1:-1;}); }catch(e){ return []; } }
@@ -1966,6 +1966,27 @@ function submitReview_(p){ if(s_(p.website)) return {ok:true}; /* honeypot */
     patch_('REVIEW_TOKENS',t._row,{USED_AT:now}); audit_('CUSTOMER','',  'REVIEW_SUBMITTED','REVIEW',id,null,{rating:rating},null);
     try{ var to=adminEmails_(); if(to.length) MailApp.sendEmail({to:to.join(','),subject:'TEMPORARY — new review '+rating+'★ · '+info.product,body:rating+'★ '+info.product+' · '+info.design+'\n\n'+text+'\n\nApprove it in Admin → Reviews.'}); }catch(_){}
     return {ok:true}; }); }
+
+/* ================= v13.0 — reviews from the customer profile (verified purchases only) ================= */
+function myReviewItems_(sess){ sheetFor_('REVIEW_TOKENS'); sheetFor_('REVIEWS'); var orders=where_('ORDERS','CUSTOMER_ID',sess.customerId).filter(function(o){return up_(o.ORDER_STATUS)==='DELIVERED';});
+  orders.forEach(function(o){ reviewTokensFor_(o); }); var toks=rows_('REVIEW_TOKENS'), revs=rows_('REVIEWS'), out=[];
+  orders.sort(function(a,b){return ms_(b.CREATED_AT)-ms_(a.CREATED_AT);}).forEach(function(o){ where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)).forEach(function(i,ix){ var line=s_(i.ORDER_ITEM_ID)||String(ix+1);
+    var t=toks.filter(function(x){return s_(x.ORDER_ID)===s_(o.ORDER_ID)&&s_(x.ORDER_LINE)===line;})[0]; if(!t) return;
+    var r=revs.filter(function(x){return s_(x.ORDER_NUMBER)===s_(o.ORDER_NUMBER)&&s_(x.ORDER_LINE)===line;})[0];
+    out.push({token:s_(t.TOKEN),orderNumber:s_(o.ORDER_NUMBER),line:line,productId:s_(i.PRODUCT_ID),product:s_(i.PRODUCT_NAME),design:s_(i.DESIGN_NAME),colour:s_(i.COLOR),size:s_(i.SIZE),printSize:s_(i.DESIGN_PRINT_SIZE),deliveredAt:iso_(o.DELIVERED_AT||o.UPDATED_AT),
+      review:r?{id:s_(r.REVIEW_ID),rating:num_(r.RATING,0),text:s_(r.TEXT),fit:s_(r.FIT),status:up_(r.STATUS),reason:up_(r.STATUS)==='REJECTED'?s_(r.REASON):'',date:iso_(r.CREATED_AT),editedAt:iso_(r.EDITED_AT)}:null}); }); });
+  return out; }
+function myReviews_(p){ var sess=customerSession_(p); if(isGuest_(sess.customer)) throw err_('AUTH_REQUIRED','Please sign in.'); return {items:myReviewItems_(sess)}; }
+function myReviewSave_(p){ var sess=customerSession_(p); if(isGuest_(sess.customer)) throw err_('AUTH_REQUIRED','Please sign in.');
+  var it=myReviewItems_(sess).filter(function(x){return x.token===s_(p.t);})[0]; if(!it) throw err_('REVIEW_NOT_ALLOWED','You can only review pieces from your delivered orders.');
+  if(!it.review){ var res=submitReview_(p); withLock_(function(){ var r=rows_('REVIEWS').filter(function(x){return s_(x.ORDER_NUMBER)===it.orderNumber&&s_(x.ORDER_LINE)===it.line;})[0]; if(r) patch_('REVIEWS',r._row,{CUSTOMER_ID:sess.customerId}); }); return {ok:true,created:true}; }
+  var rating=Math.floor(num_(p.rating,0)), text=s_(p.text).trim(); if(rating<1||rating>5) throw err_('REVIEW_INVALID','Choose a star rating.');
+  if(text.length<20||text.length>600) throw err_('REVIEW_INVALID','Write between 20 and 600 characters.'); if(REV_BAD.test(text)) throw err_('REVIEW_INVALID','Please remove links from your review.'); if(p.consent!==true) throw err_('REVIEW_INVALID','Please tick the consent box.');
+  return withLock_(function(){ var r=find_('REVIEWS','REVIEW_ID',it.review.id), o=find_('ORDERS','ORDER_NUMBER',it.orderNumber), now=now_();
+    patch_('REVIEWS',r._row,{RATING:rating,TEXT:T_(text),FIT:['small','true','large'].indexOf(s_(p.fit))>=0?s_(p.fit):'',DISPLAY_NAME:T_(revDisplayName_(o?o.CUSTOMER_NAME:'',s_(p.display))),STATUS:'PENDING',REASON:'',EDITED_AT:now,UPDATED_AT:now,CUSTOMER_ID:sess.customerId,FLAG:REV_PROF.test(text)?'PROFANITY':''});
+    bumpRevision_(); audit_('CUSTOMER',sess.customerId,'REVIEW_EDITED','REVIEW',it.review.id,{rating:it.review.rating},{rating:rating},null);
+    try{ var to=adminEmails_(); if(to.length) MailApp.sendEmail({to:to.join(','),subject:'TEMPORARY — review edited '+rating+'★ · '+it.product,body:rating+'★ '+it.product+' · '+it.design+'\n\n'+text+'\n\nApprove it again in Admin → Reviews.'}); }catch(_){}
+    return {ok:true,edited:true}; }); }
 function adminEmails_(){ return s_(cfg_('ADMIN_NOTIFICATION_EMAILS',cfg_('TEMP_ADMIN_NOTIFICATION_EMAILS',''))).split(/[,;\s]+/).filter(function(x){return /@/.test(x);}).slice(0,2); }
 function r_reviewList_(p,sess){ sheetFor_('REVIEWS'); return {reviews:rows_('REVIEWS').map(function(r){ var x=revPublic_(r); x.status=up_(r.STATUS); x.orderNumber=s_(r.ORDER_NUMBER); x.customerName=s_(r.CUSTOMER_NAME); x.reason=s_(r.REASON); x.flag=s_(r.FLAG); x.consentRef=s_(r.CONSENT_REF); return x; })}; }
 function w_reviewAction_(p,sess){ return withLock_(function(){ var r=find_('REVIEWS','REVIEW_ID',s_(p.id)); if(!r) throw err_('REVIEW_NOT_FOUND','Review not found.'); var a=s_(p.action), t=now_(), patch={UPDATED_AT:t};
@@ -2165,4 +2186,9 @@ function TEMPORARY_RESTORE_BOULEVARD(){ return withLock_(function(){ var id='PRD
 /* ================= ONE-OFF: same wash/iron care text on every product (copied from Parasola) ================= */
 function TEMPORARY_CARE_ALL(){ return withLock_(function(){ var src=find_('PRODUCTS','PRODUCT_ID','PRD-K7YED9QU'), n=0; if(!/Turn the piece/.test(s_(src.CARE_EN))) throw new Error('Source care text missing');
   rows_('PRODUCTS').forEach(function(r){ if(s_(r.CARE_EN)===s_(src.CARE_EN)&&s_(r.CARE_AR)===s_(src.CARE_AR)) return; patch_('PRODUCTS',r._row,{CARE_EN:s_(src.CARE_EN),CARE_AR:s_(src.CARE_AR),UPDATED_AT:now_()}); n++; });
+  bumpRevision_(); console.log(JSON.stringify({updated:n})); }); }
+
+/* ================= ONE-OFF v13: full washing / drying / ironing guide on every product ================= */
+function TEMPORARY_CARE_GUIDE(){ return withLock_(function(){ var en="[Washing]\nAlways check the care label on your garment first — it is the final authority.\nWash at 30°C maximum on a gentle cycle.\nTurn the piece inside out before washing to protect the print and the chest patch.\nWash dark colours separately from light colours.\nDo not mix colours that may bleed, especially new or deeply coloured pieces.\nSeparate by colour and fabric type.\nUse a mild detergent.\nNo bleach or harsh chemical detergents.\nDo not overload the machine.\n[Drying]\nAir-dry whenever possible.\nAvoid high-heat tumble drying.\nKeep out of long, direct sunlight to protect colour and print.\n[Ironing]\nIron inside out.\nUse a low to medium temperature suited to the fabric.\nNever place a hot iron directly on the print.\nDo not iron over the chest patch or the printed design.\nUse a protective cloth when ironing near decorated areas.", ar="[الغسيل]\nاقرا التيكت اللي على القطعة الأول — هو المرجع النهائي.\nاغسل على ٣٠ درجة بالكتير وعلى برنامج هادي.\nاقلب القطعة على الوش التاني قبل الغسيل علشان تحافظ على الطباعة واللوجو.\nاغسل الألوان الغامقة لوحدها بعيد عن الفاتحة.\nمتخلطش ألوان ممكن تبهت على بعض، خصوصًا القطع الجديدة أو الألوان الغامقة.\nافصل الهدوم حسب اللون ونوع القماش.\nاستخدم منظف خفيف.\nممنوع الكلور والمنظفات القوية.\nمتملاش الغسالة على الآخر.\n[التجفيف]\nنشّف على الهوا كل ما تقدر.\nبلاش المجفف على حرارة عالية.\nبعّدها عن الشمس المباشرة لفترة طويلة علشان اللون والطباعة.\n[الكي]\nاكويها مقلوبة.\nاستخدم حرارة هادية لمتوسطة حسب القماش.\nمتحطش المكواة السخنة على الطباعة أبدًا.\nمتكويش فوق اللوجو اللي على الصدر أو فوق التصميم.\nاستخدم قماشة حماية لو بتكوي جنب الطباعة.", n=0;
+  rows_('PRODUCTS').forEach(function(r){ patch_('PRODUCTS',r._row,{CARE_EN:en,CARE_AR:ar,UPDATED_AT:now_()}); n++; });
   bumpRevision_(); console.log(JSON.stringify({updated:n})); }); }
