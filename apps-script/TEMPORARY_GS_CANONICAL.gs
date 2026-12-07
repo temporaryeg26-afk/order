@@ -1954,7 +1954,7 @@ function reviewMailHtml_(o,links,site){ var items=where_('ORDER_ITEMS','ORDER_ID
     '<div dir="rtl" style="font-family:Arial;font-size:14px;line-height:1.7;color:#4a3d34;margin-top:22px;padding-top:18px;border-top:1px solid #D9CDB9">'+(nm?'أهلاً '+nm+'، ':'')+'قطعتك من TEMPORARY وصلت. إيه رأيك؟<br>مش هياخد أكتر من دقيقة، ورأيك بيساعد اللي جاي يختار. وتقدر تقيّم أو تعدّل تقييمك بعدين من حسابك: <a style="color:#A5684D" href="'+site+'#/my-reviews">تقييماتي</a>.</div></div></div>'; }
 function sendReviewRequests_(){ try{ sheetFor_('REVIEW_TOKENS'); var site=siteBase_(), now=Date.now(), done={}, sent=0;
   rows_('REVIEW_TOKENS').filter(function(r){return !s_(r.SENT_AT)&&!s_(r.USED_AT)&&ms_(r.SEND_AFTER)<=now&&/@/.test(s_(r.EMAIL));}).forEach(function(r){
-    var key=s_(r.ORDER_ID); if(done[key]) return; done[key]=1; var links=rows_('REVIEW_TOKENS').filter(function(x){return s_(x.ORDER_ID)===key&&!s_(x.USED_AT);}), o=find_('ORDERS','ORDER_ID',key); if(!o) return;
+    var key=s_(r.ORDER_ID); if(done[key]) return; done[key]=1; var links=rows_('REVIEW_TOKENS').filter(function(x){return s_(x.ORDER_ID)===key&&!s_(x.USED_AT);}), o=find_('ORDERS','ORDER_ID',key); if(!o) return; if(reviewOld_(o)){ links.forEach(function(x){ patch_('REVIEW_TOKENS',x._row,{SENT_AT:now_()}); }); return; }
     try{ MailApp.sendEmail({to:s_(r.EMAIL),subject:'Your TEMPORARY piece has arrived. How is it? · قطعتك وصلت، إيه رأيك؟',htmlBody:reviewMailHtml_(o,links,site),body:'Review your piece: '+site+'#/review?t='+r.TOKEN+'\nOr from your account: '+site+'#/my-reviews',name:'TEMPORARY™'}); links.forEach(function(x){ patch_('REVIEW_TOKENS',x._row,{SENT_AT:now_()}); }); sent++; }catch(e){ console.error('REVMAIL '+e); }
   }); return sent; }catch(e){ console.error('REVREQ '+e); return 0; } }
 /* ONE-OFF v13: review links for every order that was already delivered (skips orders that already have a review), then send the emails now */
@@ -1982,8 +1982,10 @@ function submitReview_(p){ if(s_(p.website)) return {ok:true}; /* honeypot */
     return {ok:true}; }); }
 
 /* ================= v13.0 — reviews from the customer profile (verified purchases only) ================= */
-function myReviewItems_(sess){ sheetFor_('REVIEW_TOKENS'); sheetFor_('REVIEWS'); var orders=where_('ORDERS','CUSTOMER_ID',sess.customerId).filter(function(o){return up_(o.ORDER_STATUS)==='DELIVERED';});
-  orders.forEach(function(o){ reviewTokensFor_(o); }); var toks=rows_('REVIEW_TOKENS'), revs=rows_('REVIEWS'), out=[];
+function reviewOld_(o){ return ms_(o.CREATED_AT)<ms_(new Date(s_(cfg_('REVIEW_NEW_ORDERS_FROM','2026-12-07T20:20:00+02:00')))); }
+function reviewAllowed_(o){ if(!reviewOld_(o)) return true; var allow=s_(cfg_('REVIEW_ACCESS_EMAILS','lujainallam@gmail.com')).toLowerCase().split(/[,;\s]+/); return allow.indexOf(lo_(o.EMAIL))>=0; }
+function myReviewItems_(sess){ sheetFor_('REVIEW_TOKENS'); sheetFor_('REVIEWS'); var orders=where_('ORDERS','CUSTOMER_ID',sess.customerId).filter(function(o){return up_(o.ORDER_STATUS)==='DELIVERED'&&reviewAllowed_(o);});
+  orders.forEach(function(o){ reviewTokensFor_(o); if(reviewOld_(o)) rows_('REVIEW_TOKENS').forEach(function(t){ if(s_(t.ORDER_ID)===s_(o.ORDER_ID)&&!s_(t.SENT_AT)) patch_('REVIEW_TOKENS',t._row,{SENT_AT:now_()}); }); }); var toks=rows_('REVIEW_TOKENS'), revs=rows_('REVIEWS'), out=[];
   orders.sort(function(a,b){return ms_(b.CREATED_AT)-ms_(a.CREATED_AT);}).forEach(function(o){ where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)).forEach(function(i,ix){ var line=s_(i.ORDER_ITEM_ID)||String(ix+1);
     var t=toks.filter(function(x){return s_(x.ORDER_ID)===s_(o.ORDER_ID)&&s_(x.ORDER_LINE)===line;})[0]; if(!t) return;
     var r=revs.filter(function(x){return s_(x.ORDER_NUMBER)===s_(o.ORDER_NUMBER)&&s_(x.ORDER_LINE)===line;})[0];
