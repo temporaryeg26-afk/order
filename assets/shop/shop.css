@@ -325,3 +325,6 @@ html[data-theme=ivory] .marquee,html[data-theme=ivory] .ticker{display:none!impo
 .iv-vids{display:grid;grid-template-columns:repeat(2,minmax(0,320px));gap:24px;justify-content:center}
 .iv-vid{margin:0}.iv-vid video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#D8D0C2;display:block}.iv-vid figcaption{font-size:13px;color:#4a3d34;margin-top:10px;line-height:1.5}
 @media(max-width:600px){.iv-vids{grid-template-columns:1fr 1fr;gap:12px}}
+
+.iv-rv{padding:clamp(40px,7vw,96px) clamp(20px,5vw,72px)}.iv-rv h2{font-size:clamp(28px,3.4vw,44px);margin:10px 0 28px}
+.iv-rvl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:900px){.iv-rvl{grid-template-columns:1fr}}
