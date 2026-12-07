@@ -514,7 +514,7 @@ const v2kind=p=>{const n=lc(p&&p.productName||'');if(/kid/.test(n))return /hood/
 const v2col=c=>lc(c).replace(/^pure\s*/,'').replace(/\s*grey$/,'').replace(/\s+/g,'');
 const v2file=(p,c)=>{const k=v2kind(p),f=k&&k+'-'+v2col(c);return f&&V2F.has(f)?'./mockups/v2/'+f+'.webp':''};
 const isV2=u=>/\/mockups\/v2\//.test(String(u||''));
-const placement=(pid,c,type,did,side,ps)=>{const p=prod(pid);if(p&&v2file(p,c)){const q=V2P[v2kind(p)];if(type==='LOGO')return side==='FRONT'?{width:q.L[0],height:q.L[0],top:q.L[1],left:q.L[2],rotation:0,opacity:1}:null;if(side!=='BACK')return null;const v=q['D'+(Number(ps)===30?30:20)];return {width:v[0],height:v[0],top:v[1],left:v[2],rotation:0,opacity:1}}const k=pk(pid,c,type,did,side,ps);return S.ovP.get(k)||S.pMap.get(k)||null};
+const placement=(pid,c,type,did,side,ps)=>{const p=prod(pid);const sheetV2=p&&isV2(((mockups(p).find(x=>lc(x.color)===lc(c)))||{}).assetUrl);if(sheetV2){const k=pk(pid,c,type,did,side,ps);const r=S.ovP.get(k)||S.pMap.get(k);if(r)return r}if(p&&v2file(p,c)){const q=V2P[v2kind(p)];if(type==='LOGO')return side==='FRONT'?{width:q.L[0],height:q.L[0],top:q.L[1],left:q.L[2],rotation:0,opacity:1}:null;if(side!=='BACK')return null;const v=q['D'+(Number(ps)===30?30:20)];return {width:v[0],height:v[0],top:v[1],left:v[2],rotation:0,opacity:1}}const k=pk(pid,c,type,did,side,ps);return S.ovP.get(k)||S.pMap.get(k)||null};
 const enabledThemes=()=>((S.B&&S.B.themes.themes)||[]).filter(x=>x.enabled);
 const theme=()=>((S.B&&S.B.themes.themes)||[]).find(x=>x.id===S.theme)||{id:S.theme};
 const products=()=>(S.B&&S.B.catalog.products)||[],designs=()=>(S.B&&S.B.catalog.designs)||[];
