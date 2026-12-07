@@ -592,7 +592,7 @@ function probeAll(){products().forEach(p=>{p.assets.forEach(a=>probe(a.assetUrl)
 const okImg=u=>!!u&&!BAD.has(u);
 const mockups=p=>p.assets.filter(x=>okImg(x.assetUrl)&&(x.assetType==='MOCKUP'||x.assetType==='PRODUCT_MOCKUP'));
 const mockup=(p,c)=>{const v=v2file(p,c);if(v)return v;const a=mockups(p);return((a.find(x=>lc(x.color)===lc(c)))||a[0]||{}).assetUrl||''};
-const art=(d,side)=>{const a=d.assets.filter(x=>x.assetUrl);return((a.find(x=>x.side===side))||a.find(x=>!x.side)||a[0]||{}).assetUrl||''};
+const art=(d,side)=>{const a=d.assets.filter(x=>x.assetUrl);return fastU(((a.find(x=>x.side===side))||a.find(x=>!x.side)||a[0]||{}).assetUrl||'')};
 function collectionRow(pid,color,th){const rows=[...S.ovC,...((S.B&&S.B.collectionMockups)||[])].filter(r=>r.productId===pid&&r.active!==false);const tr=rows.filter(r=>r.themeId===th),ur=rows.filter(r=>!r.themeId),ex=r=>lc(r.color)===lc(color),an=r=>!r.color;return tr.find(ex)||tr.find(an)||(isCine(th)||isLayout(th)?CINE_ROW:null)||ur.find(ex)||ur.find(an)||null}
 function previewColor(p){const all=[...S.ovC,...((S.B&&S.B.collectionMockups)||[])].filter(r=>r.productId===p.productId&&r.websitePreview),own=all.filter(r=>r.themeId===S.theme),rows=own.length||!(isCine(S.theme)||isLayout(S.theme))?own:all.filter(r=>r.themeId==='main');return(rows[0]&&rows[0].color&&p.colors.find(c=>lc(c)===lc(rows[0].color)))||p.colors[0]||''}
 const catKey=p=>p.category==='KIDS'?'KIDS':(p.productType||'OTHER');
