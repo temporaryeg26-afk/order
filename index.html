@@ -562,7 +562,7 @@ function startSync(){setInterval(async()=>{if(document.hidden)return;try{const r
 const pk=(pid,c,type,did,side,ps)=>[pid,lc(c),String(type).toUpperCase(),String(type).toUpperCase()==='LOGO'?'':did,String(side).toUpperCase(),Number(ps)].join('|');
 /* New mockups (Dec 2026): one front+back pair per product kind and colour, 1200x1500 (4:5 = the stage, so placements are image %). */
 const V2F=new Set(["crew-black", "crew-blue", "crew-brown", "crew-huntergreen", "crew-silver", "crew-white", "hoodie-black", "hoodie-blue", "hoodie-brown", "hoodie-huntergreen", "hoodie-pink", "hoodie-silver", "hoodie-white", "khood-black", "khood-huntergreen", "khood-pink", "khood-white", "ktee-black", "ktee-blue", "ktee-green", "ktee-white", "tee-black", "tee-blue", "tee-burgundy", "tee-green", "tee-huntergreen", "tee-white"]),V2P={"hoodie":{"D20":[14.42,37.54,75],"D30":[17.58,38.67,75],"L":[5.0,29.8,29.3]},"crew":{"D20":[14.29,29.39,75],"D30":[17.42,34.75,75],"L":[5.0,29.16,28.5]},"tee":{"D20":[14.36,30.96,75],"D30":[17.51,34.94,75],"L":[5.0,30.11,28.5]},"khood":{"D20":[13.73,40.6,75.5],"D30":[16.75,40.92,75.5],"L":[4.6,33.56,31.5]},"ktee":{"D20":[13.7,33.84,75],"D30":[16.7,38.12,75],"L":[4.7,34.01,31.5]}};
-const v2kind=p=>{const n=lc(p&&p.productName||'');if(/kid/.test(n))return /hood/.test(n)?'khood':/tee|t-shirt|shirt/.test(n)?'ktee':'';if(/long/.test(n))return '';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt/.test(n))return 'tee';return ''};
+const v2kind=p=>{const n=lc(p&&p.productName||'');if(/kid/.test(n))return /hood/.test(n)?'khood':/tee|t-shirt|shirt/.test(n)?'ktee':'';if(/long/.test(n))return '';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt|parasola|boulevard/.test(n))return 'tee';return ''};
 const v2col=c=>lc(c).replace(/^pure\s*/,'').replace(/\s*grey$/,'').replace(/\s+/g,'');
 const v2file=(p,c)=>{const k=v2kind(p),f=k&&k+'-'+v2col(c);return f&&V2F.has(f)?'./mockups/v2/'+f+'.webp':''};
 const isV2=u=>/\/mockups\/v2\//.test(String(u||''));
@@ -725,7 +725,7 @@ VIEWS['size-guide']=()=>{const list=products(),groups=[['adults',list.filter(p=>
    after:()=>{bindFinder();$$('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById('sg-'+b.dataset.jump).scrollIntoView({behavior:'smooth'}))}}};
 /* ===== REVIEWS (real, approved only; hidden below thresholds) ===== */
 const REVS=()=>(S.B&&S.B.reviews)||[];
-const rvKind=n=>{n=lc(n);if(/kid/.test(n))return /hood/.test(n)?'khood':'ktee';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt/.test(n))return 'tee';return ''};
+const rvKind=n=>{n=lc(n);if(/kid/.test(n))return /hood/.test(n)?'khood':'ktee';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt|parasola|boulevard/.test(n))return 'tee';return ''};
 const rvFor=p=>{const k=v2kind(p);return REVS().filter(r=>rvKind(r.product)===k)};
 const rvDes=(r,d)=>{const t=lc(r.design),n=lc(d.designName||'');return (/keep/.test(t)&&/keep/.test(n))||(/smart/.test(t)&&/smart/.test(n))};
 const rvAvg=a=>a.length?Math.round(a.reduce((n,r)=>n+r.rating,0)/a.length*10)/10:0;
