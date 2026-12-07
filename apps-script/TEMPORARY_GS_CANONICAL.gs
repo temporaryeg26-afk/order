@@ -33,7 +33,7 @@ var SCHEMA = {
   REVIEWS: ['REVIEW_ID','ORDER_NUMBER','ORDER_LINE','PRODUCT','DESIGN','COLOUR','SIZE','PRINT_SIZE','RATING','FIT','TEXT','PHOTO_URLS','DISPLAY_NAME','CONSENT_AT','STATUS','BRAND_REPLY','REASON','CREATED_AT','APPROVED_AT','APPROVED_BY','SOURCE','CUSTOMER_NAME','CONSENT_REF','FLAG','UPDATED_AT'],
   CART_REMINDERS: ['KEY','EMAIL','STAGE','SENT_AT','REF'],
   REVIEW_TOKENS: ['TOKEN','ORDER_ID','ORDER_NUMBER','ORDER_LINE','EMAIL','CREATED_AT','SEND_AFTER','SENT_AT','USED_AT'],
-  CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','EMAIL','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS'],
+  CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','EMAIL','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS','SOURCE','EARLY_ACCESS'],
   CONFIG: ['KEY','VALUE','DESCRIPTION','UPDATED_AT'],
   PRODUCTS: ['PRODUCT_ID','PRODUCT_CODE','PRODUCT_NAME','PRODUCT_NAME_AR','PRODUCT_TYPE','CATEGORY','DESCRIPTION','DESCRIPTION_AR','MATERIAL','FIT','GSM','CONSTRUCTION','CARE_EN','CARE_AR','PRICE','CURRENCY','SIZES','COLORS','ACTIVE','DISPLAY_ORDER','CREATED_AT','UPDATED_AT',
     'TAGLINE','TAGLINE_AR','MATERIAL_AR','LINING','LINING_AR','FIT_AR','FIT_NOTE','FIT_NOTE_AR','CONSTRUCTION_AR','CARE_ICONS','FABRIC_IMAGE_URL','SIZE_CHART_TYPE','SPEC_TEMPLATE'],
@@ -1841,7 +1841,7 @@ function pmOrderFromRef_(ref){ ref=s_(ref); var i=ref.lastIndexOf('-P'); return 
 /* Idempotent: the webhook and the customer's return page can both call this. */
 /* ---------- checkout leads: every started checkout, paid or not (started → payment_opened → paid / failed) ---------- */
 function ensureCols_(sh,cols){ var h=sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(String), miss=cols.filter(function(c){return h.indexOf(c)<0;}); if(miss.length){ sh.getRange(1,h.filter(String).length+1,1,miss.length).setValues([miss]); SpreadsheetApp.flush(); } return sh; }
-function leadsSheet_(){ var ss=db_(), s=ss.getSheetByName('CHECKOUT_LEADS'); if(!s){ s=ss.insertSheet('CHECKOUT_LEADS'); s.getRange(1,1,1,SCHEMA.CHECKOUT_LEADS.length).setValues([SCHEMA.CHECKOUT_LEADS]); s.setFrozenRows(1); } else ensureCols_(s,['EMAIL']); return s; }
+function leadsSheet_(){ var ss=db_(), s=ss.getSheetByName('CHECKOUT_LEADS'); if(!s){ s=ss.insertSheet('CHECKOUT_LEADS'); s.getRange(1,1,1,SCHEMA.CHECKOUT_LEADS.length).setValues([SCHEMA.CHECKOUT_LEADS]); s.setFrozenRows(1); } else ensureCols_(s,['EMAIL','SOURCE','EARLY_ACCESS']); return s; }
 var LEAD_RANK={STARTED:1,PAYMENT_OPENED:2,FAILED:3,PAID:4};
 function leadUpsert_(id,patch){ if(!id) return; leadsSheet_(); var t=now_(), ex=find_('CHECKOUT_LEADS','LEAD_ID',id);
   if(ex){ if(patch.STATUS&&ex.STATUS&&(LEAD_RANK[up_(ex.STATUS)]||0)>(LEAD_RANK[up_(patch.STATUS)]||0)&&up_(patch.STATUS)!=='PAYMENT_OPENED') delete patch.STATUS; patch.UPDATED_AT=t; patch_('CHECKOUT_LEADS',ex._row,patch); }
@@ -1849,9 +1849,11 @@ function leadUpsert_(id,patch){ if(!id) return; leadsSheet_(); var t=now_(), ex=
 function leadByOrder_(orderId,status){ try{ leadsSheet_(); var l=find_('CHECKOUT_LEADS','ORDER_ID',orderId); if(l) patch_('CHECKOUT_LEADS',l._row,{STATUS:status,UPDATED_AT:now_()}); }catch(e){ console.error('LEAD '+e); } }
 function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw err_('LEAD_INVALID','Invalid lead.');
   var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''), em=lo_(p.email); if(phone.indexOf('20')===0&&phone.length===12) phone='0'+phone.slice(2);
-  var okPhone=/^01\d{9}$/.test(phone), okEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); if(!name||(!okPhone&&!okEmail)) throw err_('LEAD_INVALID','Name and phone required.');
+  var okPhone=/^01\d{9}$/.test(phone), okEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); 
+  if(up_(p.stage)==='BAG'){ if(!okEmail) throw err_('LEAD_INVALID','Email required.'); return withLock_(function(){ var pt={EMAIL:T_(em),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),ORDER_TOTAL:money_(num_(p.orderTotal,0)),SOURCE:'SAVE_BAG',EARLY_ACCESS:p.earlyAccess?'YES':''}; var ex=find_('CHECKOUT_LEADS','LEAD_ID',id); if(!ex) pt.STATUS='BAG_SAVED'; leadUpsert_(id,pt); return {saved:true}; }); }
+  if(!name||(!okPhone&&!okEmail)) throw err_('LEAD_INVALID','Name and phone required.');
   return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:okPhone?"'"+phone:'',EMAIL:okEmail?T_(em):'',INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
-    PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED'}); return {saved:true}; }); }
+    PAYMENT_TYPE:up_(p.paymentType)==='DEPOSIT'?'deposit':'full',AMOUNT_DUE_NOW:money_(num_(p.amountDueNow,0)),ORDER_TOTAL:money_(num_(p.orderTotal,0)),STATUS:'STARTED',EARLY_ACCESS:p.earlyAccess?'YES':''}); return {saved:true}; }); }
 /* ---------- Meta Conversions API: server-side Purchase, same event_id as the browser (order number) so Meta de-duplicates ---------- */
 function capiToken_(){ return s_(PropertiesService.getScriptProperties().getProperty('META_CAPI_TOKEN')); }
 /* user_data for CAPI: hashed phone/email/name/city + raw fbp/fbc/user agent (Meta matches these to the browser event) */
