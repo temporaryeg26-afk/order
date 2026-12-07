@@ -328,3 +328,5 @@ html[data-theme=ivory] .marquee,html[data-theme=ivory] .ticker{display:none!impo
 
 .iv-rv{padding:clamp(40px,7vw,96px) clamp(20px,5vw,72px)}.iv-rv h2{font-size:clamp(28px,3.4vw,44px);margin:10px 0 28px}
 .iv-rvl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:900px){.iv-rvl{grid-template-columns:1fr}}
+
+.sp-rv{padding:clamp(40px,7vw,96px) clamp(20px,5vw,72px)}.sp-rv-k{font-size:11px;letter-spacing:.22em;text-transform:uppercase;opacity:.7}.sp-rv h2{font-size:clamp(26px,3.2vw,42px);margin:10px 0 28px;font-weight:400}.sp-rvl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:900px){.sp-rvl{grid-template-columns:1fr}}
