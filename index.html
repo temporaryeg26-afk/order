@@ -484,7 +484,7 @@ function isStage(id){return id==='rail'||id==='lineup'}
 const SHOP_IDS=['ivory','maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
 function isLayout(id){return SHOP_IDS.indexOf(id)>=0}
 let shopLoad=null;
-function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=6';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
+function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=7';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
 const SHOP_API=()=>Object.assign({},CINE_API,{hex:c=>COLOR_HEX[lc(c)]||'#888',cName:c=>cName(c),theme:()=>S.theme});
 function layoutView(withMuseum){return {title:withMuseum?'':plainT('navShop'),html:`<div class="cinehost sp-host" id="cineHost"></div><section class="section" id="gridWrap" style="display:none"><div class="wrap">${filtersHTML()}<div class="grid" id="grid">${gridHTML()}</div></div></section>${withMuseum&&S.customer?`<section class="section museum-wall"><div class="wrap"><div class="sh"><div><div class="mono">TEMPORARY™ · ${tx('archive')}</div><h2 class="st display">${tx('archiveMuseumTitle')}</h2></div><p class="muted">${tx('archiveMuseumSub')}</p></div><div class="mus" id="museum">${museumHTML()}</div></div></section>`:''}`,after:()=>{bindFilters();bindCards()}}}
 function cineInline(){if(isLayout(S.theme)&&$('#cineHost')){shopReady().then(()=>{const h=$('#cineHost');if(!h||h.firstChild||!isLayout(S.theme))return;const fail=()=>{const g=$('#gridWrap');if(g)g.style.display='';h.style.display='none'};h.addEventListener('cinefail',fail,{once:true});if(!TemporaryShop.mount(S.theme,SHOP_API(),h))fail()}).catch(()=>{const g=$('#gridWrap');if(g)g.style.display=''});return}
@@ -508,7 +508,13 @@ function useBundle(b){S.B=fastB(b);setTimeout(probeAll,0);S.rev=b.revision;S.pMa
 async function loadBundle(){const b=await publicGet('sitebundle',15000);useBundle(b);setTimeout(pixelInit,0);renderAll(true);cineMaybe();return b}
 function startSync(){setInterval(async()=>{if(document.hidden)return;try{const r=await publicGet('siterevision',7000);if(r.revision&&r.revision!==S.rev){await loadBundle();$('#syncBadge').textContent='LIVE · REV '+S.rev;if($('#mCustom').classList.contains('on'))renderCustomizer()}}catch(_){}},CFG.POLL_MS)}
 const pk=(pid,c,type,did,side,ps)=>[pid,lc(c),String(type).toUpperCase(),String(type).toUpperCase()==='LOGO'?'':did,String(side).toUpperCase(),Number(ps)].join('|');
-const placement=(pid,c,type,did,side,ps)=>{const k=pk(pid,c,type,did,side,ps);return S.ovP.get(k)||S.pMap.get(k)||null};
+/* New mockups (Dec 2026): one front+back pair per product kind and colour, 1200x1500 (4:5 = the stage, so placements are image %). */
+const V2F=new Set(["crew-black", "crew-blue", "crew-brown", "crew-huntergreen", "crew-silver", "crew-white", "hoodie-black", "hoodie-blue", "hoodie-brown", "hoodie-huntergreen", "hoodie-pink", "hoodie-silver", "hoodie-white", "khood-black", "khood-huntergreen", "khood-pink", "khood-white", "ktee-black", "ktee-blue", "ktee-green", "ktee-white", "tee-black", "tee-burgundy", "tee-huntergreen", "tee-white"]),V2P={"hoodie":{"D20":[13,35,75],"D30":[19,36.5,75],"L":[3.2,30,28.5]},"crew":{"D20":[13,30.2,75],"D30":[19,32.6,75],"L":[3.2,28,28.75]},"tee":{"D20":[12,30.5,75],"D30":[16.5,32.5,75],"L":[3.2,28,28.25]},"khood":{"D20":[13,37,75.5],"D30":[17,39.5,75.5],"L":[3.2,31,30]},"ktee":{"D20":[13,33,75],"D30":[17,35,75],"L":[3.2,31,30]}};
+const v2kind=p=>{const n=lc(p&&p.productName||'');if(/kid/.test(n))return /hood/.test(n)?'khood':/tee|t-shirt|shirt/.test(n)?'ktee':'';if(/long/.test(n))return '';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt/.test(n))return 'tee';return ''};
+const v2col=c=>lc(c).replace(/^pure\s*/,'').replace(/\s*grey$/,'').replace(/\s+/g,'');
+const v2file=(p,c)=>{const k=v2kind(p),f=k&&k+'-'+v2col(c);return f&&V2F.has(f)?'./mockups/v2/'+f+'.webp':''};
+const isV2=u=>/\/mockups\/v2\//.test(String(u||''));
+const placement=(pid,c,type,did,side,ps)=>{const p=prod(pid);if(p&&v2file(p,c)){const q=V2P[v2kind(p)];if(type==='LOGO')return side==='FRONT'?{width:q.L[0],height:q.L[0],top:q.L[1],left:q.L[2],rotation:0,opacity:1}:null;if(side!=='BACK')return null;const v=q['D'+(Number(ps)===30?30:20)];return {width:v[0],height:v[0],top:v[1],left:v[2],rotation:0,opacity:1}}const k=pk(pid,c,type,did,side,ps);return S.ovP.get(k)||S.pMap.get(k)||null};
 const enabledThemes=()=>((S.B&&S.B.themes.themes)||[]).filter(x=>x.enabled);
 const theme=()=>((S.B&&S.B.themes.themes)||[]).find(x=>x.id===S.theme)||{id:S.theme};
 const products=()=>(S.B&&S.B.catalog.products)||[],designs=()=>(S.B&&S.B.catalog.designs)||[];
@@ -522,7 +528,7 @@ function probe(u){if(!u||PROBE.has(u))return;PROBE.set(u,1);const im=new Image()
 function probeAll(){products().forEach(p=>{p.assets.forEach(a=>probe(a.assetUrl));probe(p.fabricImageUrl)})}
 const okImg=u=>!!u&&!BAD.has(u);
 const mockups=p=>p.assets.filter(x=>okImg(x.assetUrl)&&(x.assetType==='MOCKUP'||x.assetType==='PRODUCT_MOCKUP'));
-const mockup=(p,c)=>{const a=mockups(p);return((a.find(x=>lc(x.color)===lc(c)))||a[0]||{}).assetUrl||''};
+const mockup=(p,c)=>{const v=v2file(p,c);if(v)return v;const a=mockups(p);return((a.find(x=>lc(x.color)===lc(c)))||a[0]||{}).assetUrl||''};
 const art=(d,side)=>{const a=d.assets.filter(x=>x.assetUrl);return((a.find(x=>x.side===side))||a.find(x=>!x.side)||a[0]||{}).assetUrl||''};
 function collectionRow(pid,color,th){const rows=[...S.ovC,...((S.B&&S.B.collectionMockups)||[])].filter(r=>r.productId===pid&&r.active!==false);const tr=rows.filter(r=>r.themeId===th),ur=rows.filter(r=>!r.themeId),ex=r=>lc(r.color)===lc(color),an=r=>!r.color;return tr.find(ex)||tr.find(an)||(isCine(th)||isLayout(th)?CINE_ROW:null)||ur.find(ex)||ur.find(an)||null}
 function previewColor(p){const all=[...S.ovC,...((S.B&&S.B.collectionMockups)||[])].filter(r=>r.productId===p.productId&&r.websitePreview),own=all.filter(r=>r.themeId===S.theme),rows=own.length||!(isCine(S.theme)||isLayout(S.theme))?own:all.filter(r=>r.themeId==='main');return(rows[0]&&rows[0].color&&p.colors.find(c=>lc(c)===lc(rows[0].color)))||p.colors[0]||''}

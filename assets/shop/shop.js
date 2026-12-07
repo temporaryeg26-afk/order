@@ -32,9 +32,9 @@ function editionLine(){const ds=DS(),lim=ds.map(d=>Number(d.productionLimit)||0)
 
 /* ---------------- figure: one model from the mockup, with the design + logo placed by the customizer's own rows ---------------- */
 const FS=1.25,FI=1199/1312,FO=(FS-FI)/2;/* customizer stage is 4:5 around the 1312x1199 mockup: convert its % to mockup % */
-function layer(f,url,g,cls){if(!url||!g)return;g=Object.assign({},g,{top:((g.top/100)*FS-FO)/FI*100,height:(g.height||g.width)*FS/FI});const a=el('div','sp-a '+(cls||''),'<img alt="" draggable="false">',f);Object.assign(a.style,{width:g.width+'%',height:(g.height||g.width)+'%',left:g.left+'%',top:g.top+'%',opacity:g.opacity==null?1:g.opacity,transform:`translate(-50%,-50%) rotate(${g.rotation||0}deg)`});a.firstChild.src=url}
+function layer(f,url,g,cls){if(!url||!g)return;const v2=f.parentNode&&f.parentNode.classList.contains('v2');g=v2?Object.assign({},g,{height:(g.height||g.width)*0.8}):Object.assign({},g,{top:((g.top/100)*FS-FO)/FI*100,height:(g.height||g.width)*FS/FI});const a=el('div','sp-a '+(cls||''),'<img alt="" draggable="false">',f);Object.assign(a.style,{width:g.width+'%',height:(g.height||g.width)+'%',left:g.left+'%',top:g.top+'%',opacity:g.opacity==null?1:g.opacity,transform:`translate(-50%,-50%) rotate(${g.rotation||0}deg)`});a.firstChild.src=url}
 function fig(p,o){o=o||{};const s=st(p),f=el('div','sp-fig'+(o.cls?' '+o.cls:''));f.innerHTML='<div class="sp-in"><img class="sp-b" alt="" draggable="false" loading="lazy" decoding="async"></div>';paintFig(f,p,o);return f}
-function paintFig(f,p,o){o=o||{};const s=st(p),c=o.c||s.c,view=o.view||s.side,d=o.d===undefined?dById(s.d):o.d,ps=o.ps||s.ps,inn=f.firstChild,b=inn.firstChild,m=api.mockup(p,c);if(b.getAttribute('src')!==m)b.src=m;window.tmpTone&&tmpTone(f,c);b.alt=api.pName(p)+(c?' · '+api.cName(c):'');
+function paintFig(f,p,o){o=o||{};const s=st(p),c=o.c||s.c,view=o.view||s.side,d=o.d===undefined?dById(s.d):o.d,ps=o.ps||s.ps,inn=f.firstChild,b=inn.firstChild,m=api.mockup(p,c);if(b.getAttribute('src')!==m)b.src=m;f.classList.toggle('v2',/\/mockups\/v2\//.test(m));window.tmpTone&&tmpTone(f,c);b.alt=api.pName(p)+(c?' · '+api.cName(c):'');
  inn.classList.toggle('bk',view==='BACK');inn.querySelectorAll('.sp-a').forEach(x=>x.remove());const side=s.side;
 if(o.plain)return;
  if(d)layer(inn,api.art(d,side)||api.art(d,'FRONT'),api.placement(p.productId,c,'DESIGN',d.designId,side,ps),'ds');layer(inn,api.logoUrl(),api.placement(p.productId,c,'LOGO','',side==='FRONT'?'BACK':'FRONT',api.logoCm()),'lg')}
@@ -186,7 +186,7 @@ LAY.ivory=r=>{if(ivRoute()==='shop')ivShop(r);else ivHome(r)};
 
 /* ================= shell ================= */
 let cssP=null;
-function ensure(id){if(!cssP)cssP=new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href=BASE+'shop.css?v=3';l.onload=ok;l.onerror=ok;document.head.appendChild(l);setTimeout(ok,4000)});
+function ensure(id){if(!cssP)cssP=new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href=BASE+'shop.css?v=4';l.onload=ok;l.onerror=ok;document.head.appendChild(l);setTimeout(ok,4000)});
  const f=FONTS[id];if(f&&!document.getElementById('spf-'+id)){const l=document.createElement('link');l.id='spf-'+id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f+'&display=swap';document.head.appendChild(l)}return cssP}
 function unmount(){closePanel(true);cleans.forEach(f=>{try{f()}catch(_){}});cleans=[];if(root){root.remove();root=null}live=false}
 function mount(id,a,h){if(!LAY[id]||!a||!h)return false;unmount();api=a;host=h;if(!P().length)return false;live=true;const tok={};mount._t=tok;

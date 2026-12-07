@@ -319,3 +319,4 @@ html[data-theme=ivory] .marquee,html[data-theme=ivory] .ticker{display:none!impo
 @media(max-width:900px){.iv-hero>img{grid-column:1;grid-row:1;height:58vh;max-height:none}.iv-hc{grid-column:1;grid-row:2}
  .iv-card{display:grid;grid-template-columns:88px 1fr;grid-template-areas:"img t" "img c" "img b";text-align:start;align-items:center;gap:6px 14px;padding:12px}
  .iv-card img{grid-area:img;width:88px}.iv-card h3{grid-area:t;font-size:14px}.iv-card .iv-cnt{grid-area:c}.iv-card .iv-btn{grid-area:b;min-height:40px;justify-self:start}}
+.sp-fig.v2{aspect-ratio:600/1500!important}
