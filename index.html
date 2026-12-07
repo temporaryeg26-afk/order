@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#070707;--bg2:#0d0d0d;--panel:#101010;--panel2:#161616;--line:rgba(255,255,255,.12);--text:#f3f0e9;--muted:#9a9a9a;--accent:#f3f0e9;--ink:#070707;--ease:cubic-bezier(.16,1,.3,1);--shadow:0 30px 80px rgba(0,0,0,.35);--hdr:72px;--wrap:1320px;--pad:clamp(16px,4vw,52px)}
+html[data-theme="ivory"]{--bg:#F1E7D7;--bg2:#EBDFCC;--panel:#FBF7EF;--panel2:#F5EEE2;--line:#D9CDB9;--text:#2A211C;--muted:#6F6257;--accent:#A5684D;--ink:#FBF7EF}
+html[data-theme="ivory"] body{font-family:Inter,'IBM Plex Sans Arabic',system-ui,sans-serif}html[data-theme="ivory"] .fdb{background:#8C5640;color:#FBF7EF}html[data-theme="ivory"] .fdb b,html[data-theme="ivory"] .fdb i{color:#FBF7EF}html[data-theme="ivory"] .fdb::after{display:none}
 html[data-theme="main"]{--bg:#0a0a08;--bg2:#11110d;--panel:#14140f;--panel2:#1b1a12;--line:rgba(255,216,0,.18);--text:#fff8d6;--muted:#a9a27f;--accent:#ffd400;--ink:#090909}
 html[data-theme="maison"]{--bg:#f6f2ea;--bg2:#efe9de;--panel:#fbf8f2;--panel2:#ece5d8;--line:rgba(40,30,20,.14);--text:#1d1a16;--muted:#7a7062;--accent:#8c6a3f;--ink:#fbf8f2}
 html[data-theme="atelier"]{--bg:#f3f3f1;--bg2:#eaeae6;--panel:#ffffff;--panel2:#ecece8;--line:rgba(0,0,0,.1);--text:#141414;--muted:#6b6b68;--accent:#141414;--ink:#ffffff}
@@ -479,10 +481,10 @@ function isCine(id){return CINE_IDS.indexOf(id)>=0}
 /* themes whose showroom (rail / lineup) lives inside the store pages */
 function isStage(id){return id==='rail'||id==='lineup'}
 /* store layouts (10 themes, assets/shop): they replace the home and shop pages with their own layout; product page, customizer, bag and checkout stay the same */
-const SHOP_IDS=['maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
+const SHOP_IDS=['ivory','maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
 function isLayout(id){return SHOP_IDS.indexOf(id)>=0}
 let shopLoad=null;
-function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=5';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
+function shopReady(){return shopLoad=shopLoad||new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/shop/shop.js?v=6';s.onload=ok;s.onerror=()=>{shopLoad=null;no()};document.head.appendChild(s)})}
 const SHOP_API=()=>Object.assign({},CINE_API,{hex:c=>COLOR_HEX[lc(c)]||'#888',cName:c=>cName(c),theme:()=>S.theme});
 function layoutView(withMuseum){return {title:withMuseum?'':plainT('navShop'),html:`<div class="cinehost sp-host" id="cineHost"></div><section class="section" id="gridWrap" style="display:none"><div class="wrap">${filtersHTML()}<div class="grid" id="grid">${gridHTML()}</div></div></section>${withMuseum&&S.customer?`<section class="section museum-wall"><div class="wrap"><div class="sh"><div><div class="mono">TEMPORARY™ · ${tx('archive')}</div><h2 class="st display">${tx('archiveMuseumTitle')}</h2></div><p class="muted">${tx('archiveMuseumSub')}</p></div><div class="mus" id="museum">${museumHTML()}</div></div></section>`:''}`,after:()=>{bindFilters();bindCards()}}}
 function cineInline(){if(isLayout(S.theme)&&$('#cineHost')){shopReady().then(()=>{const h=$('#cineHost');if(!h||h.firstChild||!isLayout(S.theme))return;const fail=()=>{const g=$('#gridWrap');if(g)g.style.display='';h.style.display='none'};h.addEventListener('cinefail',fail,{once:true});if(!TemporaryShop.mount(S.theme,SHOP_API(),h))fail()}).catch(()=>{const g=$('#gridWrap');if(g)g.style.display=''});return}
@@ -801,7 +803,7 @@ const depFor=(c,total)=>{if(!DEP())return 0;const v=((c||{}).items||[]).reduce((
 const depText=(v,cur)=>fdL(`Reserve with ${money(v,cur)} · rest cash on delivery`,`احجز بـ ${money(v,cur)} · والباقي كاش عند الاستلام`);
 const depLine=p=>DEP()&&depUnit(p.price)<Number(p.price)?`<div class="dpl">${esc(depText(depUnit(p.price),p.currency))}</div>`:'';
 function fdBanner(){const b=$('#fdBanner');if(!b)return;let off=false;try{off=sessionStorage.getItem('fd_closed')==='1'}catch(_){}if(!fdMin()||off){b.hidden=true;return}
-  const n=fdMin();$('#fdText').innerHTML=S.lang==='ar'?`<i>${n===2?'قطعتين أو أكتر':n+' قطع أو أكتر'}</i><em></em><b>التوصيل علينا · لكل المناطق</b>`:`<i>${n===2?'Two pieces or more':n+' pieces or more'}</i><em></em><b>Delivery is on us · everywhere</b>`;b.hidden=false}
+  const n=fdMin();$('#fdText').innerHTML=S.theme==='ivory'?esc(S.lang==='ar'?`معمول مخصوص ليك في القاهرة. ${n===2?'قطعتين أو أكتر':n+' قطع أو أكتر'}: التوصيل علينا.`:`Made to order in Cairo. ${n===2?'Two pieces or more':n+' pieces or more'}: delivery is on us.`):S.lang==='ar'?`<i>${n===2?'قطعتين أو أكتر':n+' قطع أو أكتر'}</i><em></em><b>التوصيل علينا · لكل المناطق</b>`:`<i>${n===2?'Two pieces or more':n+' pieces or more'}</i><em></em><b>Delivery is on us · everywhere</b>`;b.hidden=false}
 function fdAfterAdd(before){const n=fdMin();if(!n)return false;const now=fdPieces();const pop=$('#fdPop');if(!pop)return false;
   let html;if(now>=n&&before<n)html=`<div class="k">TEMPORARY™</div><h4>${fdL('Delivery is on us','التوصيل علينا')} ✓</h4><p>${fdL('Your bag ships free, to every area.','شنطتك هتوصلك من غير مصاريف توصيل، لأي منطقة.')}</p><div class="bar"><i style="width:100%"></i></div>`;
   else if(now<n){const left=n-now;html=`<button class="x" type="button" aria-label="Close">×</button><div class="k">${fdL('Added to your bag','اتضافت لشنطتك')}</div><h4>${left===1?fdL('Add one more piece','زوّد قطعة كمان'):fdL(`Add ${left} more pieces`,`زوّد ${left} قطع كمان`)}</h4><p>${fdL('and delivery is on us.','والتوصيل علينا.')}</p><div class="bar"><i style="width:${Math.round(now/n*100)}%"></i></div><div class="st">${now} / ${n} ${fdL('pieces','قطع')}</div><div class="acts"><button type="button" class="g" data-fd="shop">${fdL('Keep shopping','كمّل تسوق')}</button><button type="button" class="o" data-fd="bag">${fdL('View bag','الشنطة')}</button></div>`}

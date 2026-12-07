@@ -6,8 +6,8 @@
 const BASE=((document.currentScript&&document.currentScript.src)||'assets/shop/shop.js').replace(/shop\.js.*$/,'');
 const ROOT=BASE.replace(/assets\/shop\/$/,'');
 const A=n=>ROOT+'assets/'+n;
-const IDS=['maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
-const FONTS={maison:'Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600',atelier:'Inter:wght@400;500;600;700',drop:'Archivo:wdth,wght@62..125,400..900',broadcast:'Manrope:wght@400;500;700;800',edition:'Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Manrope:wght@400;500;700',swift:'',hyper:'Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600',concept:'Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600',index:'IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600',sleek:'Jost:wght@300;400;500;600'};
+const IDS=['ivory','maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
+const FONTS={ivory:'Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600',maison:'Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600',atelier:'Inter:wght@400;500;600;700',drop:'Archivo:wdth,wght@62..125,400..900',broadcast:'Manrope:wght@400;500;700;800',edition:'Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Manrope:wght@400;500;700',swift:'',hyper:'Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600',concept:'Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600',index:'IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600',sleek:'Jost:wght@300;400;500;600'};
 let api=null,host=null,root=null,live=false,cleans=[],panel=null,lastFocus=null;
 const ST=new Map(); /* per product: {c,d,side,ps} */
 
@@ -36,6 +36,7 @@ function layer(f,url,g,cls){if(!url||!g)return;g=Object.assign({},g,{top:((g.top
 function fig(p,o){o=o||{};const s=st(p),f=el('div','sp-fig'+(o.cls?' '+o.cls:''));f.innerHTML='<div class="sp-in"><img class="sp-b" alt="" draggable="false" loading="lazy" decoding="async"></div>';paintFig(f,p,o);return f}
 function paintFig(f,p,o){o=o||{};const s=st(p),c=o.c||s.c,view=o.view||s.side,d=o.d===undefined?dById(s.d):o.d,ps=o.ps||s.ps,inn=f.firstChild,b=inn.firstChild,m=api.mockup(p,c);if(b.getAttribute('src')!==m)b.src=m;window.tmpTone&&tmpTone(f,c);b.alt=api.pName(p)+(c?' · '+api.cName(c):'');
  inn.classList.toggle('bk',view==='BACK');inn.querySelectorAll('.sp-a').forEach(x=>x.remove());const side=s.side;
+if(o.plain)return;
  if(d)layer(inn,api.art(d,side)||api.art(d,'FRONT'),api.placement(p.productId,c,'DESIGN',d.designId,side,ps),'ds');layer(inn,api.logoUrl(),api.placement(p.productId,c,'LOGO','',side==='FRONT'?'BACK':'FRONT',api.logoCm()),'lg')}
 
 /* ---------------- product card ---------------- */
@@ -161,9 +162,31 @@ LAY.sleek=r=>{
  el('p','sl-hint',esc(L('Swipe · tap Choose','اسحب · اضغط اختار')),r);
 };
 
+/* ================= IVORY — quiet luxury (default look) ================= */
+const IV=n=>ROOT+'assets/ivory/'+n+'.webp';
+function ivRoute(){return /^#\/shop/.test(location.hash)?'shop':'home'}
+function ivCounter(d){if(!d)return '';const m=Number(d.productionLimit)||0,n=Math.max(0,Number(d.remaining)||0);if(!m)return '';if(d.soldOut||n<=0)return `<div class="iv-cnt so">${esc(L('Sold out. Never restocked.','خلصت. مش هتتعمل تاني.'))}</div>`;
+ return `<div class="iv-cnt"><span>${esc(L(`${n} of ${m} left in this design`,`فاضل ${n} من ${m} في التصميم ده`))}</span><i style="--p:${Math.round(n/m*100)}%"></i></div>`}
+function ivTile(p,r){const s=st(p),a=el('a','iv-tile',null,r);a.href='#/product/'+encodeURIComponent(p.productId);const f=fig(p,{view:'FRONT',plain:true,cls:'iv-fig'});a.appendChild(f);
+ const cs=p.colors||[];el('div','iv-tm',`<b>${esc(api.pName(p))}</b><span>${esc(money(p))}</span>`,a);
+ const dots=el('div','iv-dots',null,a);cs.forEach(c=>{const b=el('button','',null,dots);b.type='button';b.style.setProperty('--c',api.hex(c));b.title=api.cName(c);b.setAttribute('aria-label',api.cName(c));if(lc(c)===lc(s.c))b.classList.add('on');
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();s.c=c;paintFig(f,p,{view:'FRONT',plain:true});dots.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}});return a}
+function ivShop(r){el('div','iv-sh',`<h1 class="iv-h">${esc(L('The collection','الكولكشن'))}</h1>`,r);const bar=el('div','iv-chips',null,r),grid=el('div','iv-grid',null,r);
+ const ks=[['all','All','الكل'],['hoodies','Hoodies','هوديز'],['crewnecks','Crewnecks','كرونك'],['tees','T-shirts','تيشيرتات'],['kids','Kids','أطفال']].filter(k=>k[0]==='all'||P().some(p=>kind(p)===k[0]));let cur='all';
+ const draw=()=>{grid.innerHTML='';P().filter(p=>cur==='all'||kind(p)===cur).forEach(p=>ivTile(p,grid))};
+ ks.forEach(k=>{const b=el('button',k[0]===cur?'on':'',esc(L(k[1],k[2])),bar);b.type='button';b.onclick=()=>{cur=k[0];bar.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()}});draw()}
+function ivHome(r){const ds=DS();
+ const hero=el('section','iv-hero',`<img src="${IV('hero-01-home-couple-green-white-hoodies')}" alt="${esc(L('Two people in TEMPORARY hoodies in old Cairo','اتنين لابسين هوديز TEMPORARY في القاهرة القديمة'))}" fetchpriority="high"><div class="iv-hc"><h1>${esc(L('Everything is temporary.','كل حاجة مؤقتة.'))}<em>${esc(L('Own the moment.','عيش اللحظة.'))}</em></h1><i class="iv-rule"></i><div class="iv-dc" id="ivDc"></div></div>`,r);
+ const dc=hero.querySelector('#ivDc');ds.slice(0,2).forEach(d=>{const c=el('div','iv-card',`<h3>${esc(api.dName(d))}</h3><img src="${esc(api.art(d,'BACK')||api.art(d,'FRONT')||'')}" alt="${esc(api.dName(d))}" loading="eager">${ivCounter(d)}`,dc);const b=el('a','iv-btn',esc(L('Shop this design →','تسوق التصميم ←')),c);b.href='#/shop?design='+encodeURIComponent(d.designId)});
+ el('section','iv-trust',[['M3 7h18v10H3zM7 11h4','Reserve for EGP 900, pay the rest on delivery','احجز بـ ٩٠٠ ج.م والباقي عند الاستلام'],['M3 7h11v8H3zM14 10h4l3 3v2h-7M6 18a1.5 1.5 0 1 0 0-.1M17 18a1.5 1.5 0 1 0 0-.1','Made to order, delivered within up to 8 working days','بيتعمل مخصوص ليك، ويوصل خلال ٨ أيام عمل كحد أقصى'],['M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4','Exchange and defects policy','سياسة الاستبدال والعيوب']].map(x=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x[0]}"/></svg><span>${esc(L(x[1],x[2]))}</span></div>`).join(''),r);
+ [['hero-02-back-keep-it-real-black-hoodie',/keep/i],['hero-03-back-too-smart-green-hoodie',/smart/i]].forEach(([im,rx],i)=>{const d=ds.find(x=>rx.test(x.designName||''));if(!d)return;const s=el('section','iv-story'+(i?' rev':''),`<figure><img src="${IV(im)}" alt="${esc(api.dName(d))}" loading="lazy"><figcaption>${esc(L('Created visual','صورة توضيحية'))}</figcaption></figure><div><span class="iv-k">${esc(L('Design 0'+(i+1),'تصميم 0'+(i+1)))}</span><h2>${esc(api.dName(d))}</h2>${ivCounter(d)}<a class="iv-btn" href="#/shop?design=${encodeURIComponent(d.designId)}">${esc(L('Shop this design →','تسوق التصميم ←'))}</a></div>`,r)});
+ el('section','iv-band',`<img src="${IV('hero-05-detail-chest-patch-brown-fabric')}" alt="${esc(L('TEMPORARY patch on the chest','باتش TEMPORARY على الصدر'))}" loading="lazy"><div><span class="iv-k">${esc(L('The detail','التفصيلة'))}</span><h2>${esc(L('A small mark on the chest. The story on the back.','علامة صغيرة على الصدر. والحكاية على الضهر.'))}</h2><p>${esc(L('Your design is printed on the back. The TEMPORARY patch sits on the front left chest.','التصميم بيتطبع على الضهر، وباتش TEMPORARY على الصدر من الشمال.'))}</p></div>`,r);
+ el('section','iv-about',`<img src="${IV('hero-04-rooftop-sunset-duo')}" alt="${esc(L('Cairo rooftop at sunset','سطح في القاهرة وقت الغروب'))}" loading="lazy"><div><span class="iv-k">${esc(L('Cairo roots','من القاهرة'))}</span><h2>${esc(L('Made in Cairo. 200 pieces per design. Never restocked.','معمول في القاهرة. ٢٠٠ قطعة لكل تصميم. مش هيتعمل تاني.'))}</h2><a class="iv-btn ghost" href="#/about">${esc(L('Our story →','حكايتنا ←'))}</a></div>`,r)}
+LAY.ivory=r=>{if(ivRoute()==='shop')ivShop(r);else ivHome(r)};
+
 /* ================= shell ================= */
 let cssP=null;
-function ensure(id){if(!cssP)cssP=new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href=BASE+'shop.css?v=2';l.onload=ok;l.onerror=ok;document.head.appendChild(l);setTimeout(ok,4000)});
+function ensure(id){if(!cssP)cssP=new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href=BASE+'shop.css?v=3';l.onload=ok;l.onerror=ok;document.head.appendChild(l);setTimeout(ok,4000)});
  const f=FONTS[id];if(f&&!document.getElementById('spf-'+id)){const l=document.createElement('link');l.id='spf-'+id;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f+'&display=swap';document.head.appendChild(l)}return cssP}
 function unmount(){closePanel(true);cleans.forEach(f=>{try{f()}catch(_){}});cleans=[];if(root){root.remove();root=null}live=false}
 function mount(id,a,h){if(!LAY[id]||!a||!h)return false;unmount();api=a;host=h;if(!P().length)return false;live=true;const tok={};mount._t=tok;
