@@ -2150,7 +2150,7 @@ function TEMPORARY_TEST_PAYMOB_LIVE(){
 }
 /* ================= ONE-OFF: spread imported review dates (30 Nov – 6 Dec 2026) + tidy design names (run once from the editor) ================= */
 function TEMPORARY_FIX_REVIEWS(){ return withLock_(function(){ var rows=rows_('REVIEWS').filter(function(r){return lo_(r.SOURCE)!=='website';}), n=rows.length, start=new Date('2026-11-30T10:00:00+02:00').getTime(), span=7*86400000, out=0;
-  rows.forEach(function(r,i){ var t=start+Math.floor(span*(n-1-i)/Math.max(1,n))+Math.floor(Math.random()*10)*3600000;
+  rows.forEach(function(r,i){ var t=start+Math.floor(7*(n-1-i)/Math.max(1,n))*86400000+Math.floor(Math.random()*10)*3600000+Math.floor(Math.random()*60)*60000;
     var d=s_(r.DESIGN), k=/keep/i.test(d), sm=/smart/i.test(d), nd=k&&sm?'Keep it real + Too SMART':k?'Keep it real':sm?'Too SMART':d;
     patch_('REVIEWS',r._row,{CREATED_AT:new Date(t),APPROVED_AT:new Date(t+3600000),CONSENT_AT:new Date(t),DESIGN:nd,UPDATED_AT:now_()}); out++; });
   bumpRevision_(); audit_('SYSTEM','ADMIN','REVIEW_DATES_FIXED','REVIEW','',null,{rows:out},null); console.log(JSON.stringify({fixed:out})); return out; }); }
