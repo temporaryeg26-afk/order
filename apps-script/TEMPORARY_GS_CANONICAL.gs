@@ -56,8 +56,9 @@ var SCHEMA = {
   CUSTOMER_SESSIONS: ['SESSION_ID','CUSTOMER_ID','SESSION_TOKEN_HASH','DEVICE_ID','EXPIRES_AT','LAST_SEEN_AT','REVOKED_AT','CREATED_AT','UPDATED_AT'],
   CARTS: ['CART_ID','CUSTOMER_ID','SESSION_ID','EMAIL','STATUS','ITEM_COUNT','SUBTOTAL','CURRENCY','LAST_ACTIVE_AT','CREATED_AT','UPDATED_AT'],
   CART_ITEMS: ['CART_ITEM_ID','CART_ID','PRODUCT_ID','PRODUCT_NAME','DESIGN_ID','DESIGN_NAME','COLOR','SIZE','SIDE','PRINT_SIZE','QUANTITY','UNIT_PRICE','LINE_TOTAL','DESIGN_ASSET_URL','MOCKUP_PREVIEW_URL','CREATED_AT','UPDATED_AT'],
-  ORDERS: ['ORDER_ID','ORDER_NUMBER','CUSTOMER_ID','CUSTOMER_NAME','EMAIL','PHONE','ORDER_STATUS','TOTAL','CURRENCY','DELIVERY_ZONE_ID','DELIVERY_FEE','PAYMENT_METHOD','PAYMENT_STATUS','DATE_OF_BIRTH','DELIVERY_GOVERNORATE','DELIVERY_AREA','DELIVERY_ADDRESS','CREATED_AT','UPDATED_AT','CONFIRMED_AT','PROCESSING_AT','SHIPPED_AT','DELIVERED_AT','CANCELED_AT'],
+  ORDERS: ['ORDER_ID','ORDER_NUMBER','CUSTOMER_ID','CUSTOMER_NAME','EMAIL','PHONE','ORDER_STATUS','TOTAL','CURRENCY','DELIVERY_ZONE_ID','DELIVERY_FEE','PAYMENT_METHOD','PAYMENT_STATUS','DATE_OF_BIRTH','DELIVERY_GOVERNORATE','DELIVERY_AREA','DELIVERY_ADDRESS','CREATED_AT','UPDATED_AT','CONFIRMED_AT','PROCESSING_AT','SHIPPED_AT','DELIVERED_AT','CANCELED_AT','ORDER_SOURCE'],
   ORDER_ITEMS: ['ORDER_ITEM_ID','ORDER_ID','PRODUCT_ID','PRODUCT_NAME','DESIGN_ID','DESIGN_NAME','COLOR','SIZE','QUANTITY','UNIT_PRICE','LINE_TOTAL','DESIGN_SIDE','DESIGN_PRINT_SIZE','LOGO_SIDE','LOGO_SIZE_CM','VISUAL_WIDTH','VISUAL_HEIGHT','VISUAL_TOP','VISUAL_LEFT','VISUAL_ROTATION','VISUAL_OPACITY','LOGO_WIDTH','LOGO_TOP','LOGO_LEFT','LOGO_ROTATION','LOGO_OPACITY','MOCKUP_PREVIEW_URL','CREATED_AT','UPDATED_AT'],
+  PAYMENT_ATTEMPTS: ['ATTEMPT_ID','ORDER_ID','ORDER_NUMBER','CUSTOMER_ID','METHOD','PLAN','AMOUNT','STAGE','REASON','REFERENCE','CREATED_AT','UPDATED_AT'],
   PAYMENTS: ['PAYMENT_ID','ORDER_ID','CUSTOMER_ID','PROVIDER','PAYMENT_METHOD','AMOUNT','CURRENCY','PAYMENT_STATUS','PROVIDER_TRANSACTION_ID','CREATED_AT','UPDATED_AT','PAID_AT'],
   ORDER_CONFIRMATIONS: ['CONFIRMATION_ID','ORDER_ID','CUSTOMER_ID','EXPIRES_AT','STATUS','CONFIRMED_AT','CONFIRMATION_METHOD','CREATED_AT','UPDATED_AT'],
   ADMIN_USERS: ['ADMIN_ID','EMAIL','DISPLAY_NAME','ROLE','ACTIVE','CREATED_AT','UPDATED_AT'],
@@ -447,7 +448,7 @@ function publicConfig_(){
   return {brandName:s_(cfg_('BRAND_NAME','TEMPORARY™')),currency:s_(cfg_('CURRENCY','EGP')),storeMode:up_(cfg_('STORE_MODE','OPEN')),codEnabled:cfgBool_('COD_ENABLED',true),
     googleClientId:s_(cfg_('GOOGLE_CLIENT_ID','')),confirmationHours:cfgNum_('CONFIRMATION_HOURS',1),logoUrl:s_(cfg_('LOGO_ASSET_URL','')),logoPrintCm:cfgNum_('LOGO_PRINT_CM',7),
     maxQtyPerLine:cfgNum_('MAX_QTY_PER_LINE',20),designPrintSizes:[20,30],loginRequired:cfgBool_('SITE_LOGIN_REQUIRED',false),
-    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntegrations_().length>1,showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
+    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntId_('WALLET')>0,payMethods:pmReady_()?pmMethods_():[],igDm:s_(cfg_('INSTAGRAM_DM_URL','https://ig.me/m/temporary_eg')),showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
     dropName:s_(cfg_('DROP_NAME','')),dropNameAr:s_(cfg_('DROP_NAME_AR','')),metaPixelId:s_(cfg_('META_PIXEL_ID','')).replace(/[^0-9]/g,''),deliveryDays:cfgNum_('DELIVERY_WORKING_DAYS',8),freeDeliveryMinPieces:freeMin_(),deposit:{enabled:depOn_()&&paymentProvider_()==='PAYMOB',low:cfgNum_('DEPOSIT_LOW',500),high:cfgNum_('DEPOSIT_HIGH',900),threshold:cfgNum_('DEPOSIT_THRESHOLD',900)},paymentMinutes:cfgNum_('PAYMOB_PAYMENT_MINUTES',60)};
 }
 function siteBundle_(){
@@ -686,7 +687,7 @@ function createOrder_(p){
     }
     var payment={provider:online?'PAYMOB':'COD'};
     if(online){
-      try{ order.PHONE=phone; var pm=pmIntention_(order,oi); payment.checkoutUrl=pm.checkoutUrl; var pr=where_('PAYMENTS','ORDER_ID',orderId)[0]; if(pr) patch_('PAYMENTS',pr._row,{PROVIDER_TRANSACTION_ID:T_(pm.intentionId),UPDATED_AT:now_()}); }
+      try{ order.PHONE=phone; var pm=pmIntention_(order,oi,p.payMethod); payment.checkoutUrl=pm.checkoutUrl; var pr=where_('PAYMENTS','ORDER_ID',orderId)[0]; if(pr) patch_('PAYMENTS',pr._row,{PROVIDER_TRANSACTION_ID:T_(pm.intentionId),UPDATED_AT:now_()}); }
       catch(e){ try{ transitionOrder_(orderId,'CANCELED','SYSTEM','SYSTEM','PAYMENT_START_FAILED'); var cr2=find_('CARTS','CART_ID',cart.CART_ID); if(cr2) patch_('CARTS',cr2._row,{STATUS:'ACTIVE',UPDATED_AT:now_()}); props.deleteProperty(ikey); }catch(_){} throw e; }
     }
     audit_('CUSTOMER',sess.customerId,'ORDER_CREATED','ORDER',orderId,null,{total:total,deliveryFee:fee,items:oi.length,payment:payment.provider},{orderNumber:order.ORDER_NUMBER});
@@ -1439,7 +1440,7 @@ function w_transitionPayment_(p,sess){
 function w_refreshInventory_(p,sess){ refreshInventory_(); audit_('ADMIN',sess.adminId,'INVENTORY_REFRESHED','DESIGN_INVENTORY','ALL',null,null,null); return {inventory:inventoryMap_()}; }
 function w_repairMissingPlacements_(p,sess){ var r=repairMissingPlacements_(); audit_('ADMIN',sess.adminId,'PLACEMENTS_REPAIRED','PLACEMENT','MISSING',null,{created:r.created},null); return r; }
 
-var ADMIN_WRITES={
+var ADMIN_WRITES={ orderSource:['ORDER_STATUS',w_orderSource_],
   saveProduct:['CATALOG_WRITE',w_saveProduct_], saveProductAsset:['CATALOG_WRITE',w_saveProductAsset_], saveProductSize:['CATALOG_WRITE',w_saveProductSize_],
   saveDesign:['CATALOG_WRITE',w_saveDesign_], saveDesignAsset:['CATALOG_WRITE',w_saveDesignAsset_], saveInventory:['CATALOG_WRITE',w_saveInventory_], refreshInventory:['CATALOG_WRITE',w_refreshInventory_],
   savePlacements:['CATALOG_WRITE',w_savePlacements_], repairMissingPlacements:['CATALOG_WRITE',w_repairMissingPlacements_], saveCollectionMockups:['CATALOG_WRITE',w_saveCollectionMockups_],
@@ -1562,7 +1563,7 @@ function TEMPORARY_MINUTE_JOB(){
   MEMO={};
 }
 function TEMPORARY_DAILY_JOB(){
-  sendReviewRequests_(); sendBagReminders_();
+  sendReviewRequests_(); sendBagReminders_(); markAbandonedAttempts_();
   withLock_(function(){
     var cutoff=Date.now()-37*86400000;
     ['CUSTOMER_SESSIONS','ADMIN_SESSIONS'].forEach(function(n){ deleteRows_(n,rows_(n).filter(function(r){return (s_(r.REVOKED_AT)||ms_(r.EXPIRES_AT)<Date.now())&&ms_(r.UPDATED_AT||r.CREATED_AT)<cutoff;}).map(function(r){return r._row;})); });
@@ -1781,10 +1782,13 @@ function pmFetch_(path,opts){
 function hookUrl_(){ var u=s_(cfg_('API_EXEC_URL','')).trim()||API_EXEC_DEFAULT; return u.replace(/\/dev$/,'/exec')+'?action=paymobwebhook'; }
 function pmMode_(){ return up_(cfg_('PAYMOB_MODE','TEST'))==='LIVE'?'LIVE':'TEST'; }
 function pmSecret_(kind,mode){ return s_(PropertiesService.getScriptProperties().getProperty('PAYMOB_'+kind+'_'+(mode||pmMode_()))); }
-function pmIntegrations_(mode){ mode=mode||pmMode_(); return ['CARD','WALLET'].map(function(k){ return Math.floor(num_(cfg_('PAYMOB_'+k+'_INTEGRATION_'+mode,''),0)); }).filter(function(n){return n>0;}); }
+var PM_METHODS=['CARD','WALLET','INSTAPAY','KIOSK','APPLEPAY'];
+function pmIntId_(k,mode){ return Math.floor(num_(cfg_('PAYMOB_'+k+'_INTEGRATION_'+(mode||pmMode_()),''),0)); }
+function pmMethods_(mode){ return PM_METHODS.filter(function(k){return pmIntId_(k,mode)>0;}); }
+function pmIntegrations_(mode,method){ mode=mode||pmMode_(); var m=up_(method||''); if(PM_METHODS.indexOf(m)>=0&&pmIntId_(m,mode)>0) return [pmIntId_(m,mode)]; return PM_METHODS.map(function(k){ return pmIntId_(k,mode); }).filter(function(n){return n>0;}); }
 function pmStatus_(){
   var out={enabled:cfgBool_('PAYMOB_ENABLED',false),mode:pmMode_(),modes:{}};
-  ['TEST','LIVE'].forEach(function(m){ out.modes[m]={secretKey:!!pmSecret_('SECRET_KEY',m),hmac:!!pmSecret_('HMAC',m),publicKey:!!s_(cfg_('PAYMOB_PUBLIC_KEY_'+m,'')),card:Math.floor(num_(cfg_('PAYMOB_CARD_INTEGRATION_'+m,''),0))||0,wallet:Math.floor(num_(cfg_('PAYMOB_WALLET_INTEGRATION_'+m,''),0))||0}; out.modes[m].ready=out.modes[m].secretKey&&out.modes[m].hmac&&out.modes[m].publicKey&&out.modes[m].card>0; });
+  ['TEST','LIVE'].forEach(function(m){ out.modes[m]={secretKey:!!pmSecret_('SECRET_KEY',m),hmac:!!pmSecret_('HMAC',m),publicKey:!!s_(cfg_('PAYMOB_PUBLIC_KEY_'+m,'')),card:pmIntId_('CARD',m)||0,wallet:pmIntId_('WALLET',m)||0,instapay:pmIntId_('INSTAPAY',m)||0,kiosk:pmIntId_('KIOSK',m)||0,applepay:pmIntId_('APPLEPAY',m)||0}; out.modes[m].ready=out.modes[m].secretKey&&out.modes[m].hmac&&out.modes[m].publicKey&&out.modes[m].card>0; });
   out.ready=out.enabled&&out.modes[out.mode].ready;
   out.webhookUrl=hookUrl_();
   out.returnUrl=siteBase_(); out.relayUrl=s_(cfg_('PAYMOB_RELAY_URL','')); out.relayKey=!!s_(PropertiesService.getScriptProperties().getProperty('PAYMOB_RELAY_KEY'));
@@ -1805,8 +1809,8 @@ function w_savePaymobKeys_(p,sess){
   return {paymob:pmStatus_()};
 }
 function pmCents_(v){ return Math.round(num_(v,0)*100); }
-function pmIntention_(o,items){
-  var mode=pmMode_(), sk=pmSecret_('SECRET_KEY'), pk=s_(cfg_('PAYMOB_PUBLIC_KEY_'+mode,'')), ints=pmIntegrations_();
+function pmIntention_(o,items,method){
+  var mode=pmMode_(), sk=pmSecret_('SECRET_KEY'), pk=s_(cfg_('PAYMOB_PUBLIC_KEY_'+mode,'')), ints=pmIntegrations_(mode,method);
   if(!sk||!pk||!ints.length) throw err_('PAYMENT_NOT_AVAILABLE','Online payment is not available right now. Please try again later.');
   var nm=s_(o.CUSTOMER_NAME).trim().split(/\s+/), first=nm[0]||'Customer', last=nm.slice(1).join(' ')||'.';
   var lines=items.map(function(i){ return {name:(s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)).slice(0,50),amount:pmCents_(i.UNIT_PRICE),description:(s_(i.COLOR)+' / '+s_(i.SIZE)).slice(0,50),quantity:num_(i.QUANTITY,1)}; });
@@ -1823,6 +1827,7 @@ function pmIntention_(o,items){
   var r=pmFetch_('/v1/intention/',{method:'post',contentType:'application/json',headers:{Authorization:'Token '+sk},payload:JSON.stringify(body)});
   var code=r.getResponseCode(), j={}; try{ j=JSON.parse(r.getContentText()); }catch(_){}
   if(code>=300||!j.client_secret){ console.error('PAYMOB_INTENTION '+code+' '+r.getContentText().slice(0,600)); throw err_('PAYMENT_START_FAILED','We could not open the payment page. Please try again.'); }
+  payAttempt_(o,up_(method||'ANY'),'STARTED','',ref);
   return {checkoutUrl:PAYMOB_BASE+'/unifiedcheckout/?publicKey='+encodeURIComponent(pk)+'&clientSecret='+encodeURIComponent(j.client_secret),intentionId:s_(j.id),reference:ref};
 }
 var PM_HMAC_KEYS=['amount_cents','created_at','currency','error_occured','has_parent_transaction','id','integration_id','is_3d_secure','is_auth','is_capture','is_refunded','is_standalone_payment','is_voided','order.id','owner','pending','source_data.pan','source_data.sub_type','source_data.type','success'];
@@ -1865,7 +1870,7 @@ function capiUD_(x){ var ud={country:[hash_('eg')]}, ph=s_(x.phone).replace(/\D/
   if(s_(x.ua)) ud.client_user_agent=s_(x.ua).slice(0,400); if(s_(x.extId)) ud.external_id=[hash_(s_(x.extId))]; return ud; }
 function capiSend_(ev){ var tok=capiToken_(), pid=s_(cfg_('META_PIXEL_ID','4070491463245114')).trim(); if(!tok||!pid) return null;
   var r=UrlFetchApp.fetch('https://graph.facebook.com/v19.0/'+pid+'/events?access_token='+encodeURIComponent(tok),{method:'post',contentType:'application/json',payload:JSON.stringify({data:[ev]}),muteHttpExceptions:true}); return r; }
-var CAPI_BROWSER_EVENTS={ViewContent:1,AddToCart:1,InitiateCheckout:1};
+var CAPI_BROWSER_EVENTS={ViewContent:1,AddToCart:1,InitiateCheckout:1,AddPaymentInfo:1,Contact:1};
 function capiEvent_(p){ var name=s_(p.eventName); if(!CAPI_BROWSER_EVENTS[name]) throw err_('CAPI_EVENT_INVALID','Unsupported event.'); var id=s_(p.eventId); if(!/^[A-Za-z0-9_.-]{6,80}$/.test(id)) throw err_('CAPI_EVENT_INVALID','Bad event id.');
   if(!capiToken_()) return {sent:false};
   var cd={currency:'EGP',value:Math.max(0,Math.min(1e6,money_(num_(p.value,0))))}; if(Array.isArray(p.contentIds)) cd.content_ids=p.contentIds.slice(0,20).map(function(x){return s_(x).slice(0,40);}); cd.content_type='product'; if(p.numItems!=null) cd.num_items=Math.max(0,Math.min(200,Math.floor(num_(p.numItems,0)))); if(s_(p.contentName)) cd.content_name=s_(p.contentName).slice(0,80);
@@ -2003,6 +2008,16 @@ function myReviewSave_(p){ var sess=customerSession_(p); if(isGuest_(sess.custom
     bumpRevision_(); audit_('CUSTOMER',sess.customerId,'REVIEW_EDITED','REVIEW',it.review.id,{rating:it.review.rating},{rating:rating},null);
     try{ var to=adminEmails_(); if(to.length) MailApp.sendEmail({to:to.join(','),subject:'TEMPORARY — review edited '+rating+'★ · '+it.product,body:rating+'★ '+it.product+' · '+it.design+'\n\n'+text+'\n\nApprove it again in Admin → Reviews.'}); }catch(_){}
     return {ok:true,edited:true}; }); }
+
+/* ================= v14 — payment attempts log (why people drop off) ================= */
+function pmReason_(msg,code,acq){ var m=s_(msg).trim(), c=s_(code).trim(), lc=(m+' '+c).toLowerCase(), kind='';
+  if(/otp|3d|authenticat/.test(lc)) kind='OTP / 3-D Secure'; else if(/timeout|time out|expired/.test(lc)) kind='Timeout'; else if(/insufficient|balance/.test(lc)) kind='Insufficient funds'; else if(/declin|do not honou?r|refus|reject/.test(lc)) kind='Declined'; else if(/cancel/.test(lc)) kind='Cancelled by customer';
+  return [kind,m,c&&c!=='0'?'code '+c:'',s_(acq)&&s_(acq)!=='00'?'acq '+s_(acq):''].filter(String).join(' · ').slice(0,300); }
+function payAttempt_(o,method,stage,reason,ref){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var t=now_(), r=ref?rows_('PAYMENT_ATTEMPTS').filter(function(x){return s_(x.REFERENCE)===s_(ref);})[0]:null;
+  if(r) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:stage,REASON:T_(reason||''),METHOD:method&&method!=='ANY'&&!s_(r.METHOD)?method:s_(r.METHOD)||method,UPDATED_AT:t});
+  else insert_('PAYMENT_ATTEMPTS',{ATTEMPT_ID:uuid_('ATT'),ORDER_ID:s_(o.ORDER_ID),ORDER_NUMBER:s_(o.ORDER_NUMBER),CUSTOMER_ID:s_(o.CUSTOMER_ID),METHOD:method||'',PLAN:isDep_(o)?'DEPOSIT':'FULL',AMOUNT:payNow_(o),STAGE:stage,REASON:T_(reason||''),REFERENCE:s_(ref),CREATED_AT:t,UPDATED_AT:t}); }catch(e){ console.error('ATTEMPT '+e); } }
+function markAbandonedAttempts_(){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var cut=Date.now()-cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60000-600000; rows_('PAYMENT_ATTEMPTS').forEach(function(r){ if(up_(r.STAGE)==='STARTED'&&ms_(r.CREATED_AT)<cut) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:'ABANDONED',REASON:'Opened the payment page and left without paying',UPDATED_AT:now_()}); }); }catch(e){ console.error('ABANDON '+e); } }
+function w_orderSource_(p,sess){ var o=find_('ORDERS','ORDER_ID',s_(p.orderId)); if(!o) throw err_('ORDER_NOT_FOUND','Order not found.'); var v=['INSTAGRAM_DM','WEBSITE',''].indexOf(up_(p.source))>=0?up_(p.source):''; ensureCols_(sheetFor_('ORDERS'),['ORDER_SOURCE']); patch_('ORDERS',o._row,{ORDER_SOURCE:v,UPDATED_AT:now_()}); audit_('ADMIN',sess.adminId,'ORDER_SOURCE','ORDER',s_(o.ORDER_ID),{source:s_(o.ORDER_SOURCE)},{source:v},null); bumpRevision_(); return {ok:true,source:v}; }
 function adminEmails_(){ return s_(cfg_('ADMIN_NOTIFICATION_EMAILS',cfg_('TEMP_ADMIN_NOTIFICATION_EMAILS',''))).split(/[,;\s]+/).filter(function(x){return /@/.test(x);}).slice(0,2); }
 function r_reviewList_(p,sess){ sheetFor_('REVIEWS'); return {reviews:rows_('REVIEWS').map(function(r){ var x=revPublic_(r); x.status=up_(r.STATUS); x.orderNumber=s_(r.ORDER_NUMBER); x.customerName=s_(r.CUSTOMER_NAME); x.reason=s_(r.REASON); x.flag=s_(r.FLAG); x.consentRef=s_(r.CONSENT_REF); return x; })}; }
 function w_reviewAction_(p,sess){ return withLock_(function(){ var r=find_('REVIEWS','REVIEW_ID',s_(p.id)); if(!r) throw err_('REVIEW_NOT_FOUND','Review not found.'); var a=s_(p.action), t=now_(), patch={UPDATED_AT:t};
@@ -2023,12 +2038,12 @@ function pmSettle_(txn){
     var o=find_('ORDERS','ORDER_ID',orderId); if(!o) return {status:'NOT_FOUND'};
     var pay=where_('PAYMENTS','ORDER_ID',orderId).sort(function(a,b){return ms_(b.UPDATED_AT)-ms_(a.UPDATED_AT);})[0], t=now_();
     if(pay&&up_(pay.PAYMENT_STATUS)==='PAID') return {status:'PAID',order:o};
-    if(txn.pending) return {status:'PENDING',order:o};
+    if(txn.pending){ payAttempt_(o,up_(txn.method||''),'PENDING',txn.reason||'Waiting for payment (kiosk / wallet)',txn.ref); return {status:'PENDING',order:o}; }
     var ok=txn.success&&!txn.voided&&!txn.refunded&&txn.amountCents===pmCents_(payNow_(o))&&up_(txn.currency||o.CURRENCY)===up_(o.CURRENCY);
     if(!ok){
       if(pay) patch_('PAYMENTS',pay._row,{PAYMENT_STATUS:'FAILED',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),UPDATED_AT:t});
       if(txn.success&&txn.amountCents!==pmCents_(payNow_(o))) audit_('SYSTEM','PAYMOB','PAYMENT_AMOUNT_MISMATCH','ORDER',orderId,null,{paid:txn.amountCents,expected:pmCents_(payNow_(o))},null);
-      leadByOrder_(orderId,'FAILED');
+      leadByOrder_(orderId,'FAILED'); payAttempt_(o,up_(txn.method||''),'FAILED',txn.reason||(txn.success?'Amount mismatch':'Declined'),txn.ref);
       return {status:'FAILED',order:o};
     }
     var pp={PROVIDER:'PAYMOB',PAYMENT_STATUS:'PAID',PROVIDER_TRANSACTION_ID:T_(s_(txn.id)),PAYMENT_METHOD:T_(up_(txn.method||'ONLINE')),PAID_AT:t,UPDATED_AT:t};
@@ -2039,7 +2054,7 @@ function pmSettle_(txn){
     else if(up_(o.ORDER_STATUS)==='CANCELED') audit_('SYSTEM','PAYMOB','PAID_AFTER_CANCEL','ORDER',orderId,null,{note:'Paid after the payment window closed — reinstate or refund.'},null);
     try{ insert_('ANALYTICS_EVENTS',{EVENT_ID:uuid_('EVT'),TYPE:'PURCHASE',CUSTOMER_ID:s_(o.CUSTOMER_ID),SESSION_ID:'',DEVICE:'',PRODUCT_ID:'',DESIGN_ID:'',COLOR:'',SIZE:'',VALUE:num_(o.TOTAL,0),CREATED_AT:t}); }catch(_){}
     queueEmail_('CUSTOMER_ORDER_RECEIVED',orderId); queueEmail_('ADMIN_NEW_ORDER',orderId);
-    leadByOrder_(orderId,'PAID'); capiPurchase_(find_('ORDERS','ORDER_ID',orderId));
+    leadByOrder_(orderId,'PAID'); payAttempt_(o,up_(txn.method||''),'PAID','',txn.ref); capiPurchase_(find_('ORDERS','ORDER_ID',orderId));
     return {status:'PAID',order:find_('ORDERS','ORDER_ID',orderId)};
   });
 }
@@ -2047,7 +2062,7 @@ function pmWebhook_(body,hmac){
   var o=(body&&body.obj)||{};
   if(up_(body&&body.type)!=='TRANSACTION') return {received:true,ignored:true};
   if(!pmHmacOk_(o,hmac,false)){ console.error('PAYMOB_WEBHOOK_BAD_HMAC'); return {received:false,error:'BAD_HMAC'}; }
-  var r=pmSettle_({ref:(o.order&&o.order.merchant_order_id)||'',id:o.id,success:pmBool_(o.success),pending:pmBool_(o.pending),voided:pmBool_(o.is_voided),refunded:pmBool_(o.is_refunded),amountCents:Math.round(num_(o.amount_cents,0)),currency:s_(o.currency),method:s_(o.source_data&&o.source_data.type)});
+  var r=pmSettle_({ref:(o.order&&o.order.merchant_order_id)||'',id:o.id,success:pmBool_(o.success),pending:pmBool_(o.pending),voided:pmBool_(o.is_voided),refunded:pmBool_(o.is_refunded),amountCents:Math.round(num_(o.amount_cents,0)),currency:s_(o.currency),method:s_(o.source_data&&o.source_data.type),reason:pmReason_(o.data&&o.data.message,o.data&&o.data.txn_response_code,o.data&&o.data.acq_response_code)});
   return {received:true,status:r.status};
 }
 function pmReturnPublic_(o,status){
@@ -2058,7 +2073,7 @@ function pmReturnPublic_(o,status){
 function pmReturn_(p){
   var q=(p.params&&typeof p.params==='object')?p.params:{};
   if(!pmHmacOk_(q,q.hmac,true)) throw err_('PAYMENT_VERIFY_FAILED','We could not verify this payment. If you were charged, contact us with your order number.');
-  var r=pmSettle_({ref:q.merchant_order_id||'',id:q.id,success:pmBool_(q.success),pending:pmBool_(q.pending),voided:pmBool_(q.is_voided),refunded:pmBool_(q.is_refunded),amountCents:Math.round(num_(q.amount_cents,0)),currency:s_(q.currency),method:s_(q['source_data.type'])});
+  var r=pmSettle_({ref:q.merchant_order_id||'',id:q.id,success:pmBool_(q.success),pending:pmBool_(q.pending),voided:pmBool_(q.is_voided),refunded:pmBool_(q.is_refunded),amountCents:Math.round(num_(q.amount_cents,0)),currency:s_(q.currency),method:s_(q['source_data.type']),reason:pmReason_(q['data.message'],q.txn_response_code,q['acq_response_code'])});
   if(r.status==='NOT_FOUND') throw err_('ORDER_NOT_FOUND','Order not found.');
   return pmReturnPublic_(r.order,r.status);
 }
@@ -2067,7 +2082,7 @@ function pmRetry_(p){
   if(!o||s_(o.CUSTOMER_ID)!==sess.customerId) throw err_('ORDER_NOT_FOUND','Order not found.');
   if(up_(o.ORDER_STATUS)!=='PENDING') throw err_('PAYMENT_NOT_AVAILABLE','This order can no longer be paid. Please place a new order.');
   var c=find_('ORDER_CONFIRMATIONS','ORDER_ID',o.ORDER_ID); if(c&&ms_(c.EXPIRES_AT)<=Date.now()) throw err_('PAYMENT_WINDOW_CLOSED','The payment window for this order has closed. Please place a new order.');
-  var pm=pmIntention_(o,where_('ORDER_ITEMS','ORDER_ID',o.ORDER_ID));
+  var pm=pmIntention_(o,where_('ORDER_ITEMS','ORDER_ID',o.ORDER_ID),p.payMethod);
   withLock_(function(){ var pay=where_('PAYMENTS','ORDER_ID',o.ORDER_ID)[0]; if(pay) patch_('PAYMENTS',pay._row,{PAYMENT_STATUS:'PENDING',PROVIDER_TRANSACTION_ID:T_(pm.intentionId),UPDATED_AT:now_()}); });
   return {checkoutUrl:pm.checkoutUrl};
 }
