@@ -697,7 +697,7 @@ function createOrder_(p){
   });
 }
 function orderPublic_(o,items){
-  return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),orderStatus:up_(o.ORDER_STATUS),paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:paymentStatusFor_(o),total:num_(o.TOTAL,0),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
+  return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),orderSource:s_(o.ORDER_SOURCE),orderStatus:up_(o.ORDER_STATUS),paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:paymentStatusFor_(o),total:num_(o.TOTAL,0),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
     paymentPlan:isDep_(o)?'DEPOSIT':'FULL',payNow:payNow_(o,items&&items.length?items:null),balanceDue:money_(num_(o.TOTAL,0)-payNow_(o,items&&items.length?items:null)),
     customerName:s_(o.CUSTOMER_NAME),email:s_(o.EMAIL),phone:s_(o.PHONE),delivery:{governorate:s_(o.DELIVERY_GOVERNORATE),area:s_(o.DELIVERY_AREA),address:s_(o.DELIVERY_ADDRESS),zoneId:s_(o.DELIVERY_ZONE_ID)},
     createdAt:iso_(o.CREATED_AT),updatedAt:iso_(o.UPDATED_AT),confirmedAt:iso_(o.CONFIRMED_AT),deliveredAt:iso_(o.DELIVERED_AT),canceledAt:iso_(o.CANCELED_AT),
@@ -1804,7 +1804,7 @@ function w_savePaymobKeys_(p,sess){
   if(s_(p.relayKey).trim()){ var rk=s_(p.relayKey).trim(); if(rk.length<20) throw err_('PAYMOB_RELAY_INVALID','The relay password must be at least 20 characters.'); pr.setProperty('PAYMOB_RELAY_KEY',rk); changed.push('RELAY_KEY'); }
   if(p.clearSecrets===true){ pr.deleteProperty('PAYMOB_SECRET_KEY_'+mode); pr.deleteProperty('PAYMOB_HMAC_'+mode); changed.push('CLEARED'); }
   if(p.publicKey!=null&&s_(p.publicKey).trim()!==''){ setCfg_('PAYMOB_PUBLIC_KEY_'+mode,s_(p.publicKey).trim(),'Paymob public key ('+mode+')'); changed.push('PUBLIC_KEY'); }
-  ['card','wallet'].forEach(function(k){ if(p[k]!=null){ var v=s_(p[k]).trim(); if(v&&!/^\d{1,12}$/.test(v)) throw err_('PAYMOB_INTEGRATION_INVALID','Integration IDs are numbers only.'); setCfg_('PAYMOB_'+k.toUpperCase()+'_INTEGRATION_'+mode,v,'Paymob '+k+' integration ID ('+mode+')'); changed.push(k.toUpperCase()); } });
+  ['card','wallet','instapay','kiosk','applepay'].forEach(function(k){ if(p[k]!=null){ var v=s_(p[k]).trim(); if(v&&!/^\d{1,12}$/.test(v)) throw err_('PAYMOB_INTEGRATION_INVALID','Integration IDs are numbers only.'); setCfg_('PAYMOB_'+k.toUpperCase()+'_INTEGRATION_'+mode,v,'Paymob '+k+' integration ID ('+mode+')'); changed.push(k.toUpperCase()); } });
   audit_('ADMIN',sess.adminId,'PAYMOB_KEYS_UPDATED','CONFIG','PAYMOB_'+mode,null,{changed:changed},null);
   return {paymob:pmStatus_()};
 }
