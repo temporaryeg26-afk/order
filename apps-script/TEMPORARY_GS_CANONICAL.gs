@@ -697,7 +697,7 @@ function createOrder_(p){
   });
 }
 function orderPublic_(o,items){
-  return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),orderSource:s_(o.ORDER_SOURCE),orderStatus:up_(o.ORDER_STATUS),paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:paymentStatusFor_(o),total:num_(o.TOTAL,0),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
+  return {orderId:s_(o.ORDER_ID),orderNumber:s_(o.ORDER_NUMBER),orderSource:s_(o.ORDER_SOURCE),orderStatus:up_(o.ORDER_STATUS),paymentMethod:s_(o.PAYMENT_METHOD),paymentStatus:paymentStatusFor_(o),total:num_(o.TOTAL,0),paidOnline:(function(){try{return payNow_(o,items);}catch(_){return num_(o.TOTAL,0);}})(),currency:s_(o.CURRENCY),deliveryFee:num_(o.DELIVERY_FEE,0),
     paymentPlan:isDep_(o)?'DEPOSIT':'FULL',payNow:payNow_(o,items&&items.length?items:null),balanceDue:money_(num_(o.TOTAL,0)-payNow_(o,items&&items.length?items:null)),
     customerName:s_(o.CUSTOMER_NAME),email:s_(o.EMAIL),phone:s_(o.PHONE),delivery:{governorate:s_(o.DELIVERY_GOVERNORATE),area:s_(o.DELIVERY_AREA),address:s_(o.DELIVERY_ADDRESS),zoneId:s_(o.DELIVERY_ZONE_ID)},
     createdAt:iso_(o.CREATED_AT),updatedAt:iso_(o.UPDATED_AT),confirmedAt:iso_(o.CONFIRMED_AT),deliveredAt:iso_(o.DELIVERED_AT),canceledAt:iso_(o.CANCELED_AT),
@@ -1855,6 +1855,7 @@ function leadByOrder_(orderId,status){ try{ leadsSheet_(); var l=find_('CHECKOUT
 function checkoutLead_(p){ var id=s_(p.leadId).trim(); if(!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw err_('LEAD_INVALID','Invalid lead.');
   var name=s_(p.name).trim().slice(0,80), phone=s_(p.phone).replace(/\D/g,''), em=lo_(p.email); if(phone.indexOf('20')===0&&phone.length===12) phone='0'+phone.slice(2);
   var okPhone=/^01\d{9}$/.test(phone), okEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em); 
+  if(up_(p.stage)==='SIGNUP'){ if(!okEmail) throw err_('LEAD_INVALID','Email required.'); return withLock_(function(){ var ex=find_('CHECKOUT_LEADS','LEAD_ID',id), pt={EMAIL:T_(em),UPDATED_AT:now_()}; if(!ex){ pt.STATUS='SIGNUP'; pt.SOURCE='SIGNUP'; } pt.EARLY_ACCESS='YES'; leadUpsert_(id,pt); return {saved:true}; }); }
   if(up_(p.stage)==='BAG'){ if(!okEmail) throw err_('LEAD_INVALID','Email required.'); return withLock_(function(){ var pt={EMAIL:T_(em),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),ORDER_TOTAL:money_(num_(p.orderTotal,0)),SOURCE:'SAVE_BAG',EARLY_ACCESS:p.earlyAccess?'YES':''}; var ex=find_('CHECKOUT_LEADS','LEAD_ID',id); if(!ex) pt.STATUS='BAG_SAVED'; leadUpsert_(id,pt); return {saved:true}; }); }
   if(!name||(!okPhone&&!okEmail)) throw err_('LEAD_INVALID','Name and phone required.');
   return withLock_(function(){ leadUpsert_(id,{NAME:T_(name),PHONE:okPhone?"'"+phone:'',EMAIL:okEmail?T_(em):'',INSTAGRAM:T_(s_(p.instagram).trim().replace(/^@/,'').slice(0,40)),CITY:T_(s_(p.city).slice(0,60)),ITEMS:T_(s_(p.items).slice(0,900)),PIECES:Math.max(0,Math.floor(num_(p.pieces,0))),
@@ -1870,7 +1871,7 @@ function capiUD_(x){ var ud={country:[hash_('eg')]}, ph=s_(x.phone).replace(/\D/
   if(s_(x.ua)) ud.client_user_agent=s_(x.ua).slice(0,400); if(s_(x.extId)) ud.external_id=[hash_(s_(x.extId))]; return ud; }
 function capiSend_(ev){ var tok=capiToken_(), pid=s_(cfg_('META_PIXEL_ID','4070491463245114')).trim(); if(!tok||!pid) return null;
   var r=UrlFetchApp.fetch('https://graph.facebook.com/v19.0/'+pid+'/events?access_token='+encodeURIComponent(tok),{method:'post',contentType:'application/json',payload:JSON.stringify({data:[ev]}),muteHttpExceptions:true}); return r; }
-var CAPI_BROWSER_EVENTS={ViewContent:1,AddToCart:1,InitiateCheckout:1,AddPaymentInfo:1,Contact:1};
+var CAPI_BROWSER_EVENTS={ViewContent:1,AddToCart:1,InitiateCheckout:1,AddPaymentInfo:1,Contact:1,Lead:1};
 function capiEvent_(p){ var name=s_(p.eventName); if(!CAPI_BROWSER_EVENTS[name]) throw err_('CAPI_EVENT_INVALID','Unsupported event.'); var id=s_(p.eventId); if(!/^[A-Za-z0-9_.-]{6,80}$/.test(id)) throw err_('CAPI_EVENT_INVALID','Bad event id.');
   if(!capiToken_()) return {sent:false};
   var cd={currency:'EGP',value:Math.max(0,Math.min(1e6,money_(num_(p.value,0))))}; if(Array.isArray(p.contentIds)) cd.content_ids=p.contentIds.slice(0,20).map(function(x){return s_(x).slice(0,40);}); cd.content_type='product'; if(p.numItems!=null) cd.num_items=Math.max(0,Math.min(200,Math.floor(num_(p.numItems,0)))); if(s_(p.contentName)) cd.content_name=s_(p.contentName).slice(0,80);
@@ -1878,11 +1879,12 @@ function capiEvent_(p){ var name=s_(p.eventName); if(!CAPI_BROWSER_EVENTS[name])
   var ev={event_name:name,event_time:Math.floor(Date.now()/1000),event_id:id,action_source:'website',event_source_url:url,user_data:capiUD_(p),custom_data:cd};
   try{ var r=capiSend_(ev); return {sent:!!r&&r.getResponseCode()===200}; }catch(e){ return {sent:false}; } }
 function capiCtxSave_(orderId,p){ try{ var c={fbp:s_(p.fbp).slice(0,120),fbc:s_(p.fbc).slice(0,300),ua:s_(p.ua).slice(0,400)}; if(c.fbp||c.fbc||c.ua) PropertiesService.getScriptProperties().setProperty('CAPI_CTX_'+orderId,JSON.stringify(c)); }catch(_){} }
+function pxKind_(n){ n=lo_(n); var k=/kid/.test(n); if(/hood/.test(n)) return k?'kids_hoodie':'hoodie'; if(/crew|sweat/.test(n)) return 'crewneck'; return k?'kids_tshirt':'tshirt'; }
 function capiPurchase_(o){ try{ if(!capiToken_()) return;
   var items=where_('ORDER_ITEMS','ORDER_ID',s_(o.ORDER_ID)), pr=PropertiesService.getScriptProperties(), ck='CAPI_CTX_'+s_(o.ORDER_ID), ctx={}; try{ ctx=JSON.parse(pr.getProperty(ck)||'{}'); }catch(_){}
   var ud=capiUD_({phone:o.PHONE,email:o.EMAIL,name:o.CUSTOMER_NAME,city:o.DELIVERY_GOVERNORATE,fbp:ctx.fbp,fbc:ctx.fbc,ua:ctx.ua,extId:o.CUSTOMER_ID});
   var ev={event_name:'Purchase',event_time:Math.floor(Date.now()/1000),event_id:s_(o.ORDER_NUMBER),action_source:'website',event_source_url:siteBase_(),user_data:ud,
-    custom_data:{currency:s_(o.CURRENCY)||'EGP',value:num_(o.TOTAL,0),content_type:'product',content_ids:items.map(function(i){return s_(i.PRODUCT_ID);}),num_items:items.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0)}};
+    custom_data:{currency:s_(o.CURRENCY)||'EGP',value:payNow_(o,items),order_id:s_(o.ORDER_NUMBER),content_type:'product',content_ids:items.map(function(i){return pxKind_(i.PRODUCT_NAME);}),num_items:items.reduce(function(n,i){return n+num_(i.QUANTITY,1);},0)}};
   var r=capiSend_(ev); if(!r) return; try{ pr.deleteProperty(ck); }catch(_){}
   audit_('SYSTEM','META','CAPI_PURCHASE','ORDER',s_(o.ORDER_ID),null,{code:r.getResponseCode(),body:r.getContentText().slice(0,200)},null);
  }catch(e){ console.error('CAPI '+e); } }
@@ -1905,7 +1907,7 @@ function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var sent={}, now
   rows_('CARTS').forEach(function(c){ if(up_(c.STATUS)!=='ACTIVE'||num_(c.ITEM_COUNT,0)<1) return; var em=lo_(c.EMAIL); var cu=null; if(!/@/.test(em)&&s_(c.CUSTOMER_ID)){ cu=find_('CUSTOMERS','CUSTOMER_ID',s_(c.CUSTOMER_ID)); em=lo_(cu&&cu.EMAIL); } if(!/@/.test(em)) return;
     var items=where_('CART_ITEMS','CART_ID',s_(c.CART_ID)).map(function(i){return s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)+' · '+s_(i.COLOR)+' · '+s_(i.SIZE)+(num_(i.QUANTITY,1)>1?' × '+num_(i.QUANTITY,1):'');});
     cands.push({key:'cart:'+s_(c.CART_ID),email:em,name:s_(cu&&cu.FULL_NAME).split(/\s+/)[0],since:ms_(c.LAST_ACTIVE_AT||c.UPDATED_AT),items:items}); });
-  try{ rows_('CHECKOUT_LEADS').forEach(function(l){ if(up_(l.STATUS)==='PAID') return; var em=lo_(l.EMAIL||(/@/.test(s_(l.PHONE))?l.PHONE:'')); if(!/@/.test(em)) return; cands.push({key:'lead:'+s_(l.LEAD_ID),email:em,name:s_(l.NAME).split(/\s+/)[0],since:ms_(l.UPDATED_AT||l.CREATED_AT),items:s_(l.ITEMS).split(' | ').filter(String)}); }); }catch(_){}
+  try{ rows_('CHECKOUT_LEADS').forEach(function(l){ if(up_(l.STATUS)==='PAID'||up_(l.STATUS)==='SIGNUP'||!s_(l.ITEMS)) return; var em=lo_(l.EMAIL||(/@/.test(s_(l.PHONE))?l.PHONE:'')); if(!/@/.test(em)) return; cands.push({key:'lead:'+s_(l.LEAD_ID),email:em,name:s_(l.NAME).split(/\s+/)[0],since:ms_(l.UPDATED_AT||l.CREATED_AT),items:s_(l.ITEMS).split(' | ').filter(String)}); }); }catch(_){}
   var doneEm={};
   cands.forEach(function(x){ if(!x.items.length||paidEmails[x.email]) return; var age=now-x.since; var stage=age>=5*DAY?2:age>=2*DAY?1:0; if(!stage||age>12*DAY) return;
     if(sent[x.key+'|'+stage]||doneEm[x.email+'|'+stage]) return; if(stage===2&&!sent[x.key+'|1']&&!doneEm[x.email+'|1']){} 
