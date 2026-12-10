@@ -747,7 +747,7 @@ VIEWS['size-guide']=()=>{const list=products(),groups=[['adults',list.filter(p=>
 /* ===== REVIEWS (real, approved only; hidden below thresholds) ===== */
 const REVS=()=>(S.B&&S.B.reviews)||[];
 const rvKind=n=>{n=lc(n);if(/kid/.test(n))return /hood/.test(n)?'khood':'ktee';if(/hood/.test(n))return 'hoodie';if(/crew/.test(n))return 'crew';if(/tee|t-shirt|shirt|parasola|boulevard/.test(n))return 'tee';return ''};
-const rvFor=p=>{const k=v2kind(p);return REVS().filter(r=>rvKind(r.product)===k)};
+const rvFor=p=>{const k=v2kind(p);return REVS().filter(r=>rvKind(r.product)===k||(r.also||[]).some(x=>rvKind(x)===k))};
 const rvDes=(r,d)=>{const t=lc(r.design),n=lc(d.designName||'');return (/keep/.test(t)&&/keep/.test(n))||(/smart/.test(t)&&/smart/.test(n))};
 const rvAvg=a=>a.length?Math.round(a.reduce((n,r)=>n+r.rating,0)/a.length*10)/10:0;
 const rvStars=(v,cls='')=>`<span class="rv-st ${cls}" aria-label="${v} / 5">${[1,2,3,4,5].map(i=>`<i class="${i<=Math.round(v)?'on':''}">★</i>`).join('')}</span>`;
