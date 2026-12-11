@@ -526,7 +526,7 @@ function verifyGoogle_(credential){
   if(!s_(c.sub)) throw err_('GOOGLE_SUB_INVALID','Google sign-in failed.');
   return {sub:s_(c.sub),email:email_(c.email),name:s_(c.name)};
 }
-function customerPublic_(c){ return {customerId:s_(c.CUSTOMER_ID),email:s_(c.EMAIL),fullName:s_(c.FULL_NAME),phone:s_(c.PHONE),dateOfBirth:c.DATE_OF_BIRTH instanceof Date?Utilities.formatDate(c.DATE_OF_BIRTH,'Africa/Cairo','yyyy-MM-dd'):s_(c.DATE_OF_BIRTH),governorate:s_(c.DELIVERY_GOVERNORATE),area:s_(c.DELIVERY_AREA),address:s_(c.DELIVERY_ADDRESS),guest:!s_(c.GOOGLE_SUB),marketingOptIn:bool_(c.MARKETING_OPT_IN,false)}; }
+function customerPublic_(c){ return {customerId:s_(c.CUSTOMER_ID),email:s_(c.EMAIL),fullName:s_(c.FULL_NAME),phone:s_(c.PHONE),dateOfBirth:c.DATE_OF_BIRTH instanceof Date?Utilities.formatDate(c.DATE_OF_BIRTH,'Africa/Cairo','yyyy-MM-dd'):s_(c.DATE_OF_BIRTH),governorate:s_(c.DELIVERY_GOVERNORATE),area:s_(c.DELIVERY_AREA),address:s_(c.DELIVERY_ADDRESS),guest:!s_(c.GOOGLE_SUB),serial:s_(c.SERIAL_NUMBER),marketingOptIn:bool_(c.MARKETING_OPT_IN,false)}; }
 function customerLogin_(p){
   var g=verifyGoogle_(p.credential), device=s_(p.deviceId).replace(/[^A-Za-z0-9._:-]/g,'').slice(0,120);
   return withLock_(function(){
@@ -919,13 +919,13 @@ function ensureAuthCard_(orderId){
   var cust=find_('CUSTOMERS','CUSTOMER_ID',o.CUSTOMER_ID), serial=cust?s_(cust.SERIAL_NUMBER):'';
   var prev=rows_('AUTHENTICITY').filter(function(c){return s_(c.CUSTOMER_ID)===s_(o.CUSTOMER_ID)&&s_(o.CUSTOMER_ID);}).sort(function(a,b){return ms_(b.CREATED_AT)-ms_(a.CREATED_AT);})[0];
   if(!serial&&prev) serial=s_(prev.SERIAL_NUMBER);
-  if(!serial){ serial=newSerial_(); }
+  var fresh=false; if(!serial){ serial=newSerial_(); fresh=true; }
   if(cust&&s_(cust.SERIAL_NUMBER)!==serial) patch_('CUSTOMERS',cust._row,{SERIAL_NUMBER:serial,UPDATED_AT:now_()});
   var tier=prev?up_(prev.TIER):up_(cfg_('NEW_CUSTOMER_TIER','FOUNDER')); if(AUTH_TIERS.indexOf(tier)<0) tier='CUSTOMER';
   var owner=prev&&s_(prev.OWNER_NAME)?s_(prev.OWNER_NAME):ownerName_(o.CUSTOMER_NAME||(cust&&cust.FULL_NAME));
   var items=where_('ORDER_ITEMS','ORDER_ID',orderId).map(function(i){ return s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)+' · '+s_(i.COLOR)+' · '+s_(i.SIZE)+(num_(i.QUANTITY,1)>1?' ×'+num_(i.QUANTITY,1):''); }).join('\n');
   var code=newCardCode_(), t=now_(), row={CARD_ID:uuid_('CARD'),CREATED_AT:t,ORDER_NUMBER:T_(s_(o.ORDER_NUMBER)),OWNER_NAME:T_(owner),TIER:tier,SERIAL_NUMBER:serial,CARD_CODE:code,QR_LINK:authLink_(code),ITEMS:T_(items),CARD_IMAGE_URL:'',STATUS:'ACTIVE',SCANS:0,LAST_SCAN_AT:'',ORDER_ID:s_(orderId),CUSTOMER_ID:s_(o.CUSTOMER_ID),NOTES:'',UPDATED_AT:t};
-  insert_('AUTHENTICITY',row); audit_('SYSTEM','AUTH','AUTH_CARD_CREATED','AUTHENTICITY',row.CARD_ID,null,{order:s_(o.ORDER_NUMBER),serial:serial},null);
+  insert_('AUTHENTICITY',row); if(fresh){ try{ sendSerialEmail_(s_(o.EMAIL)||s_(cust&&cust.EMAIL),s_(o.CUSTOMER_NAME)||s_(cust&&cust.FULL_NAME),serial,false); }catch(e){ console.error('SERIAL_MAIL '+e); } } audit_('SYSTEM','AUTH','AUTH_CARD_CREATED','AUTHENTICITY',row.CARD_ID,null,{order:s_(o.ORDER_NUMBER),serial:serial},null);
   return find_('AUTHENTICITY','CARD_CODE',code);
 }
 var AUTH_LIVE=['CONFIRMED','PROCESSING','READY_FOR_DELIVERY','OUT_FOR_DELIVERY','SHIPPED','DELIVERED'];
@@ -1093,8 +1093,8 @@ function adminOrderDetail_(id){
 function adminCustomers_(q){
   var term=lo_(q.search), orders=rows_('ORDERS'), byC={};
   orders.forEach(function(o){ var k=s_(o.CUSTOMER_ID); byC[k]=byC[k]||{n:0,spend:0}; byC[k].n++; if(REVENUE_STATUSES.indexOf(up_(o.ORDER_STATUS))>-1) byC[k].spend+=num_(o.TOTAL,0); });
-  var list=rows_('CUSTOMERS').filter(function(c){ return !term||[c.CUSTOMER_ID,c.EMAIL,c.FULL_NAME,c.PHONE].some(function(v){return lo_(v).indexOf(term)>-1;}); }).sort(function(a,b){return ms_(b.CREATED_AT)-ms_(a.CREATED_AT);});
-  return {total:list.length,items:list.slice(0,500).map(function(c){ var x=customerPublic_(c), s=byC[s_(c.CUSTOMER_ID)]||{n:0,spend:0}; x.orders=s.n; x.totalSpend=money_(s.spend); x.createdAt=iso_(c.CREATED_AT); x.lastLoginAt=iso_(c.LAST_LOGIN_AT); return x; })};
+  var list=rows_('CUSTOMERS').filter(function(c){ return !term||[c.CUSTOMER_ID,c.EMAIL,c.FULL_NAME,c.PHONE,c.SERIAL_NUMBER].some(function(v){return lo_(v).indexOf(term)>-1;}); }).sort(function(a,b){return ms_(b.CREATED_AT)-ms_(a.CREATED_AT);});
+  return {total:list.length,items:list.slice(0,500).map(function(c){ var x=customerPublic_(c), s=byC[s_(c.CUSTOMER_ID)]||{n:0,spend:0}; x.orders=s.n; x.totalSpend=money_(s.spend); x.createdAt=iso_(c.CREATED_AT); x.lastLoginAt=iso_(c.LAST_LOGIN_AT); x.serial=s_(c.SERIAL_NUMBER); x.source=/^DMC/.test(s_(c.CUSTOMER_ID))?'Instagram DM':(s_(c.GOOGLE_SUB)?'Website':'Guest'); return x; })};
 }
 function adminCustomerDetail_(id){
   var c=find_('CUSTOMERS','CUSTOMER_ID',id); if(!c) throw err_('CUSTOMER_NOT_FOUND','Customer not found.'); var pm=payMap_();
@@ -1441,7 +1441,7 @@ function w_transitionPayment_(p,sess){
 function w_refreshInventory_(p,sess){ refreshInventory_(); audit_('ADMIN',sess.adminId,'INVENTORY_REFRESHED','DESIGN_INVENTORY','ALL',null,null,null); return {inventory:inventoryMap_()}; }
 function w_repairMissingPlacements_(p,sess){ var r=repairMissingPlacements_(); audit_('ADMIN',sess.adminId,'PLACEMENTS_REPAIRED','PLACEMENT','MISSING',null,{created:r.created},null); return r; }
 
-var ADMIN_WRITES={ orderSource:['ORDER_STATUS',w_orderSource_], deleteOrder:['ORDER_STATUS',w_deleteOrder_], deleteCustomer:['ORDER_STATUS',w_deleteCustomer_],
+var ADMIN_WRITES={ orderSource:['ORDER_STATUS',w_orderSource_], deleteOrder:['ORDER_STATUS',w_deleteOrder_], createDmCustomer:['ORDER_STATUS',w_createDmCustomer_], deleteCustomer:['ORDER_STATUS',w_deleteCustomer_],
   saveProduct:['CATALOG_WRITE',w_saveProduct_], saveProductAsset:['CATALOG_WRITE',w_saveProductAsset_], saveProductSize:['CATALOG_WRITE',w_saveProductSize_],
   saveDesign:['CATALOG_WRITE',w_saveDesign_], saveDesignAsset:['CATALOG_WRITE',w_saveDesignAsset_], saveInventory:['CATALOG_WRITE',w_saveInventory_], refreshInventory:['CATALOG_WRITE',w_refreshInventory_],
   savePlacements:['CATALOG_WRITE',w_savePlacements_], repairMissingPlacements:['CATALOG_WRITE',w_repairMissingPlacements_], saveCollectionMockups:['CATALOG_WRITE',w_saveCollectionMockups_],
@@ -1501,7 +1501,7 @@ var CUSTOMER_ROUTES={
   googleauth:customerLogin_, sessionbootstrap:function(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),expiresAt:iso_(s.session.EXPIRES_AT)}; },
   context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, reviewtoken:reviewToken_, submitreview:submitReview_, myreviews:myReviews_, myreviewsave:myReviewSave_, capievent:capiEvent_, orders:customerOrders_, logout:customerLogout_,
   trackevent:trackEvent_, contactinquiry:contactInquiry_, confirmationdata:confirmationData_, confirmorder:confirmOrderFromToken_,
-  guestsession:guestSession_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
+  guestsession:guestSession_, serialaccess:serialAccess_, profilesave:profileSave_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
 };
 var ADMIN_ROUTES={
   admingoogleauth:adminLogin_, adminsessionbootstrap:function(p){ var s=adminSession_(p); return {admin:adminPublic_(s.admin),expiresAt:iso_(s.session.EXPIRES_AT)}; },
@@ -1762,6 +1762,7 @@ function mergeGuest_(guestToken,toCustomerId){
       else patch_('CARTS',find_('CARTS','CART_ID',gc.CART_ID)._row,{CUSTOMER_ID:toCustomerId,UPDATED_AT:t});
     }
     where_('ORDERS','CUSTOMER_ID',g.customerId).forEach(function(o){ patch_('ORDERS',o._row,{CUSTOMER_ID:toCustomerId,UPDATED_AT:t}); });
+    try{ where_('AUTHENTICITY','CUSTOMER_ID',g.customerId).forEach(function(a){ patch_('AUTHENTICITY',a._row,{CUSTOMER_ID:toCustomerId,UPDATED_AT:t}); }); var gs=s_(g.customer.SERIAL_NUMBER), to=find_('CUSTOMERS','CUSTOMER_ID',toCustomerId); if(gs&&to&&!s_(to.SERIAL_NUMBER)){ var gp={SERIAL_NUMBER:gs,UPDATED_AT:t}; if(!s_(to.PHONE)&&s_(g.customer.PHONE)) gp.PHONE=T_(s_(g.customer.PHONE)); patch_('CUSTOMERS',to._row,gp); patch_('CUSTOMERS',find_('CUSTOMERS','CUSTOMER_ID',g.customerId)._row,{SERIAL_NUMBER:'',UPDATED_AT:t}); } }catch(me){ console.error('MERGE_SERIAL '+me); }
     where_('PAYMENTS','CUSTOMER_ID',g.customerId).forEach(function(o){ patch_('PAYMENTS',o._row,{CUSTOMER_ID:toCustomerId,UPDATED_AT:t}); });
     patch_('CUSTOMER_SESSIONS',find_('CUSTOMER_SESSIONS','SESSION_ID',g.session.SESSION_ID)._row,{REVOKED_AT:t,UPDATED_AT:t});
     var to=find_('CUSTOMERS','CUSTOMER_ID',toCustomerId), gp={};
@@ -2039,6 +2040,44 @@ function payAttempt_(o,method,stage,reason,ref){ try{ sheetFor_('PAYMENT_ATTEMPT
   if(r) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:stage,REASON:T_(reason||''),METHOD:method&&method!=='ANY'&&!s_(r.METHOD)?method:s_(r.METHOD)||method,UPDATED_AT:t});
   else insert_('PAYMENT_ATTEMPTS',{ATTEMPT_ID:uuid_('ATT'),ORDER_ID:s_(o.ORDER_ID),ORDER_NUMBER:s_(o.ORDER_NUMBER),CUSTOMER_ID:s_(o.CUSTOMER_ID),METHOD:method||'',PLAN:isDep_(o)?'DEPOSIT':'FULL',AMOUNT:payNow_(o),STAGE:stage,REASON:T_(reason||''),REFERENCE:s_(ref),CREATED_AT:t,UPDATED_AT:t}); }catch(e){ console.error('ATTEMPT '+e); } }
 function markAbandonedAttempts_(){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var cut=Date.now()-cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60000-600000; rows_('PAYMENT_ATTEMPTS').forEach(function(r){ if(up_(r.STAGE)==='STARTED'&&ms_(r.CREATED_AT)<cut) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:'ABANDONED',REASON:'Opened the payment page and left without paying',UPDATED_AT:now_()}); }); }catch(e){ console.error('ABANDON '+e); } }
+/* ===== DM customers: admin creates customer + order + serial; customer opens account with phone + serial ===== */
+function phoneKey_(v){ var d=s_(v).replace(/\D/g,''); if(d.indexOf('20')===0&&d.length===12) d='0'+d.slice(2); if(d.length===10&&d.charAt(0)==='1') d='0'+d; return d; }
+function sendSerialEmail_(to,name,serial,dm){ if(!/@/.test(s_(to))) return false; var site=siteBase_(), hi=s_(name).split(/\s+/)[0];
+  var html='<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#2A211C;background:#F1E7D7;padding:28px;max-width:560px;line-height:1.8"><div style="font-family:Georgia,serif;font-size:22px;letter-spacing:.12em;margin-bottom:16px" dir="ltr">TEMPORARY™</div><p>'+(hi?'أهلاً '+escHtml_(hi)+'،':'أهلاً،')+'</p><p>ده الرقم التسلسلي الخاص بيك. بيثبت إن قطعتك أصلية، ومعاه هتشوف كل القطع اللي اشتريتها.</p><p style="font-family:monospace;font-size:22px;letter-spacing:.08em;background:#FBF7EF;padding:12px 16px;display:inline-block" dir="ltr">'+escHtml_(serial)+'</p>'+
+   (dm?'<p>تقدر تدخل حسابك من الموقع برقم موبايلك والرقم ده: اضغط «دخول» واختار «اشتريت من إنستجرام».</p>':'')+'<p style="margin:24px 0"><a href="'+site+'#/verify/'+encodeURIComponent(serial)+'" style="display:inline-block;background:#A5684D;color:#FBF7EF;padding:12px 24px;text-decoration:none">شوف مجموعتك</a></p><p style="font-size:12px;color:#6F6257">احتفظ بالرقم ده ومتشاركوش مع حد.</p></div>';
+  MailApp.sendEmail({to:s_(to),subject:'الرقم التسلسلي بتاعك · TEMPORARY',htmlBody:html,body:'Your TEMPORARY serial: '+serial+' '+site+'#/verify/'+serial,name:'TEMPORARY'}); return true; }
+function w_createDmCustomer_(p,sess){
+  var name=req_(p.name,'CUSTOMER_NAME_REQUIRED',200), phone=phone_(p.phone), email=s_(p.email).trim()?email_(p.email):'';
+  var items=(p.items||[]).filter(function(i){return i&&i.productId;}); if(!items.length) throw err_('ITEMS_REQUIRED','Add at least one piece.');
+  var pk=phoneKey_(phone); if(rows_('CUSTOMERS').some(function(c){ return phoneKey_(c.PHONE)===pk&&s_(c.SERIAL_NUMBER); })) throw err_('PHONE_EXISTS','A customer with this phone already has a serial. Search for them in Customers.');
+  var t=now_(), currency=s_(cfg_('CURRENCY','EGP')), orderId=uuid_('ORD'), subtotal=0, qty={};
+  var oi=items.map(function(i){ var v=validateLine_({productId:i.productId,designId:i.designId,color:i.color,size:i.size,side:'BACK',printSize:i.printSize||30}); var q=Math.max(1,Math.min(20,Math.floor(num_(i.quantity,1)))), unit=money_(v.product.price), lt=money_(unit*q); subtotal+=lt; qty[v.design.designId]=(qty[v.design.designId]||0)+q;
+    return {ORDER_ITEM_ID:uuid_('ORI'),ORDER_ID:orderId,PRODUCT_ID:v.product.productId,PRODUCT_NAME:v.product.productName,DESIGN_ID:v.design.designId,DESIGN_NAME:v.design.designName,COLOR:v.color,SIZE:v.size,QUANTITY:q,UNIT_PRICE:unit,LINE_TOTAL:lt,DESIGN_SIDE:v.side,DESIGN_PRINT_SIZE:v.printSize,LOGO_SIDE:v.logoSide,LOGO_SIZE_CM:v.logoCm,VISUAL_WIDTH:v.dp.width,VISUAL_HEIGHT:v.dp.height,VISUAL_TOP:v.dp.top,VISUAL_LEFT:v.dp.left,VISUAL_ROTATION:v.dp.rotation,VISUAL_OPACITY:v.dp.opacity,LOGO_WIDTH:v.lp.width,LOGO_TOP:v.lp.top,LOGO_LEFT:v.lp.left,LOGO_ROTATION:v.lp.rotation,LOGO_OPACITY:v.lp.opacity,MOCKUP_PREVIEW_URL:mockupUrlFor_(v.product,v.color),CREATED_AT:t,UPDATED_AT:t}; });
+  assertStock_(qty);
+  var serial=newSerial_(), cid=uuid_('DMC'), gov=s_(p.governorate).slice(0,150), area=s_(p.area).slice(0,200), addr=s_(p.address).slice(0,500);
+  insert_('CUSTOMERS',{CUSTOMER_ID:cid,GOOGLE_SUB:'',EMAIL:email,FULL_NAME:T_(name),PHONE:T_(phone),DELIVERY_GOVERNORATE:T_(gov),DELIVERY_AREA:T_(area),DELIVERY_ADDRESS:T_(addr),CREATED_AT:t,UPDATED_AT:t,SERIAL_NUMBER:serial});
+  ensureCols_(sheetFor_('ORDERS'),['ORDER_SOURCE']); forget_('ORDERS');
+  var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:cid,CUSTOMER_NAME:T_(name),EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:money_(subtotal),CURRENCY:currency,DELIVERY_ZONE_ID:'',DELIVERY_FEE:0,PAYMENT_METHOD:'INSTAGRAM_DM',PAYMENT_STATUS:'MANUAL',DELIVERY_GOVERNORATE:T_(gov),DELIVERY_AREA:T_(area),DELIVERY_ADDRESS:T_(addr),CREATED_AT:t,UPDATED_AT:t,ORDER_SOURCE:'INSTAGRAM_DM'};
+  insert_('ORDERS',order); insertMany_('ORDER_ITEMS',oi);
+  transitionOrder_(orderId,'CONFIRMED','ADMIN',sess.adminId,'INSTAGRAM_DM');
+  var mailed=false; if(email){ try{ mailed=sendSerialEmail_(email,name,serial,true); }catch(e){ console.error('SERIAL_MAIL '+e); } }
+  audit_('ADMIN',sess.adminId,'DM_CUSTOMER_CREATED','CUSTOMER',cid,null,{serial:serial,order:order.ORDER_NUMBER,emailed:mailed},null); bumpRevision_();
+  return {ok:true,customerId:cid,serial:serial,orderNumber:order.ORDER_NUMBER,emailed:mailed}; }
+function serialAccess_(p){ var pk=phoneKey_(p.phone), sk=normCode_(p.serial), device=s_(p.deviceId).replace(/[^A-Za-z0-9._:-]/g,'').slice(0,120);
+  if(pk.length<8||sk.length<8) throw err_('SERIAL_ACCESS_FAILED','Phone number or serial number is not correct.');
+  var c=rows_('CUSTOMERS').filter(function(x){ return normCode_(x.SERIAL_NUMBER)===sk&&phoneKey_(x.PHONE)===pk; })[0];
+  if(!c){ Utilities.sleep(800); throw err_('SERIAL_ACCESS_FAILED','Phone number or serial number is not correct.'); }
+  if(s_(c.GOOGLE_SUB)) throw err_('USE_GOOGLE','This account is linked to Google. Please continue with Google.');
+  return withLock_(function(){ var t=now_(), raw=token_(), exp=new Date(t.getTime()+cfgNum_('SESSION_HOURS',720)*3600000);
+    insert_('CUSTOMER_SESSIONS',{SESSION_ID:uuid_('SES'),CUSTOMER_ID:c.CUSTOMER_ID,SESSION_TOKEN_HASH:hash_(raw),DEVICE_ID:device,EXPIRES_AT:exp,LAST_SEEN_AT:t,CREATED_AT:t,UPDATED_AT:t});
+    patch_('CUSTOMERS',c._row,{LAST_LOGIN_AT:t,UPDATED_AT:t}); audit_('CUSTOMER',c.CUSTOMER_ID,'SERIAL_LOGIN','CUSTOMER',c.CUSTOMER_ID,null,null,{device:device});
+    return {sessionToken:raw,expiresAt:exp.toISOString(),customer:customerPublic_(find_('CUSTOMERS','CUSTOMER_ID',c.CUSTOMER_ID))}; }); }
+function profileSave_(p){ var s=customerSession_(p); return withLock_(function(){ var c=find_('CUSTOMERS','CUSTOMER_ID',s.customerId), t=now_(), d={UPDATED_AT:t};
+  if(s_(p.name)) d.FULL_NAME=T_(req_(p.name,'CUSTOMER_NAME_REQUIRED',200));
+  if(s_(p.email)&&!s_(c.GOOGLE_SUB)){ var em=email_(p.email); var other=find_('CUSTOMERS','EMAIL',em); if(other&&s_(other.CUSTOMER_ID)!==s_(c.CUSTOMER_ID)) throw err_('EMAIL_IN_USE','This email is already used by another account.'); d.EMAIL=em; }
+  if(s_(p.phone)) d.PHONE=T_(phone_(p.phone));
+  ['governorate:DELIVERY_GOVERNORATE','area:DELIVERY_AREA','address:DELIVERY_ADDRESS'].forEach(function(k){ var a=k.split(':'); if(s_(p[a[0]])) d[a[1]]=T_(s_(p[a[0]]).slice(0,500)); });
+  patch_('CUSTOMERS',c._row,d); return {customer:customerPublic_(find_('CUSTOMERS','CUSTOMER_ID',s.customerId))}; }); }
 /* Admin delete (order / customer): removes the rows from the Sheet, keeps a silent copy in DELETED_ROWS. */
 function delWhere_(sheet,col,val,by,ref){ var t; try{ t=table_(sheet); }catch(_){ return 0; } var rs=t.rows.filter(function(r){ return lo_(r[col])===lo_(val); }); if(!rs.length) return 0;
   var bk=db_().getSheetByName('DELETED_ROWS'); if(!bk){ bk=db_().insertSheet('DELETED_ROWS'); bk.getRange(1,1,1,5).setValues([['DELETED_AT','BY','SHEET','REF','ROW_JSON']]); bk.setFrozenRows(1); bk.hideSheet(); }
