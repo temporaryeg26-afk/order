@@ -1441,7 +1441,7 @@ function w_transitionPayment_(p,sess){
 function w_refreshInventory_(p,sess){ refreshInventory_(); audit_('ADMIN',sess.adminId,'INVENTORY_REFRESHED','DESIGN_INVENTORY','ALL',null,null,null); return {inventory:inventoryMap_()}; }
 function w_repairMissingPlacements_(p,sess){ var r=repairMissingPlacements_(); audit_('ADMIN',sess.adminId,'PLACEMENTS_REPAIRED','PLACEMENT','MISSING',null,{created:r.created},null); return r; }
 
-var ADMIN_WRITES={ orderSource:['ORDER_STATUS',w_orderSource_],
+var ADMIN_WRITES={ orderSource:['ORDER_STATUS',w_orderSource_], deleteOrder:['ORDER_STATUS',w_deleteOrder_], deleteCustomer:['ORDER_STATUS',w_deleteCustomer_],
   saveProduct:['CATALOG_WRITE',w_saveProduct_], saveProductAsset:['CATALOG_WRITE',w_saveProductAsset_], saveProductSize:['CATALOG_WRITE',w_saveProductSize_],
   saveDesign:['CATALOG_WRITE',w_saveDesign_], saveDesignAsset:['CATALOG_WRITE',w_saveDesignAsset_], saveInventory:['CATALOG_WRITE',w_saveInventory_], refreshInventory:['CATALOG_WRITE',w_refreshInventory_],
   savePlacements:['CATALOG_WRITE',w_savePlacements_], repairMissingPlacements:['CATALOG_WRITE',w_repairMissingPlacements_], saveCollectionMockups:['CATALOG_WRITE',w_saveCollectionMockups_],
@@ -2039,6 +2039,19 @@ function payAttempt_(o,method,stage,reason,ref){ try{ sheetFor_('PAYMENT_ATTEMPT
   if(r) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:stage,REASON:T_(reason||''),METHOD:method&&method!=='ANY'&&!s_(r.METHOD)?method:s_(r.METHOD)||method,UPDATED_AT:t});
   else insert_('PAYMENT_ATTEMPTS',{ATTEMPT_ID:uuid_('ATT'),ORDER_ID:s_(o.ORDER_ID),ORDER_NUMBER:s_(o.ORDER_NUMBER),CUSTOMER_ID:s_(o.CUSTOMER_ID),METHOD:method||'',PLAN:isDep_(o)?'DEPOSIT':'FULL',AMOUNT:payNow_(o),STAGE:stage,REASON:T_(reason||''),REFERENCE:s_(ref),CREATED_AT:t,UPDATED_AT:t}); }catch(e){ console.error('ATTEMPT '+e); } }
 function markAbandonedAttempts_(){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var cut=Date.now()-cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60000-600000; rows_('PAYMENT_ATTEMPTS').forEach(function(r){ if(up_(r.STAGE)==='STARTED'&&ms_(r.CREATED_AT)<cut) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:'ABANDONED',REASON:'Opened the payment page and left without paying',UPDATED_AT:now_()}); }); }catch(e){ console.error('ABANDON '+e); } }
+/* Admin delete (order / customer): removes the rows from the Sheet, keeps a silent copy in DELETED_ROWS. */
+function delWhere_(sheet,col,val,by,ref){ var t; try{ t=table_(sheet); }catch(_){ return 0; } var rs=t.rows.filter(function(r){ return lo_(r[col])===lo_(val); }); if(!rs.length) return 0;
+  var bk=db_().getSheetByName('DELETED_ROWS'); if(!bk){ bk=db_().insertSheet('DELETED_ROWS'); bk.getRange(1,1,1,5).setValues([['DELETED_AT','BY','SHEET','REF','ROW_JSON']]); bk.setFrozenRows(1); bk.hideSheet(); }
+  bk.getRange(bk.getLastRow()+1,1,rs.length,5).setValues(rs.map(function(r){ var o={}; Object.keys(r).forEach(function(k){ if(k!=='_row') o[k]=r[k]; }); return [now_(),by,sheet,ref,JSON.stringify(o)]; }));
+  deleteRows_(sheet,rs.map(function(r){return r._row;})); return rs.length; }
+function w_deleteOrder_(p,sess){ var o=find_('ORDERS','ORDER_ID',s_(p.orderId)); if(!o) throw err_('ORDER_NOT_FOUND','Order not found.'); var id=s_(o.ORDER_ID), by=s_(sess.adminId), n={};
+  ['ORDER_ITEMS','PAYMENTS','PAYMENT_ATTEMPTS','ORDER_CONFIRMATIONS'].forEach(function(sh){ n[sh]=delWhere_(sh,'ORDER_ID',id,by,id); });
+  n.ORDERS=delWhere_('ORDERS','ORDER_ID',id,by,id);
+  audit_('ADMIN',sess.adminId,'ORDER_DELETED','ORDER',id,{orderNumber:s_(o.ORDER_NUMBER)},n,null); bumpRevision_(); return {ok:true,deleted:n}; }
+function w_deleteCustomer_(p,sess){ var c=find_('CUSTOMERS','CUSTOMER_ID',s_(p.customerId)); if(!c) throw err_('CUSTOMER_NOT_FOUND','Customer not found.'); var id=s_(c.CUSTOMER_ID), by=s_(sess.adminId), n={};
+  where_('CARTS','CUSTOMER_ID',id).forEach(function(k){ n.CART_ITEMS=(n.CART_ITEMS||0)+delWhere_('CART_ITEMS','CART_ID',s_(k.CART_ID),by,id); });
+  n.CARTS=delWhere_('CARTS','CUSTOMER_ID',id,by,id); n.CUSTOMER_SESSIONS=delWhere_('CUSTOMER_SESSIONS','CUSTOMER_ID',id,by,id); n.CUSTOMERS=delWhere_('CUSTOMERS','CUSTOMER_ID',id,by,id);
+  audit_('ADMIN',sess.adminId,'CUSTOMER_DELETED','CUSTOMER',id,{email:s_(c.EMAIL)},n,null); bumpRevision_(); return {ok:true,deleted:n}; }
 function w_orderSource_(p,sess){ var o=find_('ORDERS','ORDER_ID',s_(p.orderId)); if(!o) throw err_('ORDER_NOT_FOUND','Order not found.'); var v=['INSTAGRAM_DM','WEBSITE',''].indexOf(up_(p.source))>=0?up_(p.source):''; ensureCols_(sheetFor_('ORDERS'),['ORDER_SOURCE']); patch_('ORDERS',o._row,{ORDER_SOURCE:v,UPDATED_AT:now_()}); audit_('ADMIN',sess.adminId,'ORDER_SOURCE','ORDER',s_(o.ORDER_ID),{source:s_(o.ORDER_SOURCE)},{source:v},null); bumpRevision_(); return {ok:true,source:v}; }
 function adminEmails_(){ return s_(cfg_('ADMIN_NOTIFICATION_EMAILS',cfg_('TEMP_ADMIN_NOTIFICATION_EMAILS',''))).split(/[,;\s]+/).filter(function(x){return /@/.test(x);}).slice(0,2); }
 function r_reviewList_(p,sess){ sheetFor_('REVIEWS'); return {reviews:rows_('REVIEWS').map(function(r){ var x=revPublic_(r); x.status=up_(r.STATUS); x.orderNumber=s_(r.ORDER_NUMBER); x.customerName=s_(r.CUSTOMER_NAME); x.reason=s_(r.REASON); x.flag=s_(r.FLAG); x.consentRef=s_(r.CONSENT_REF); return x; })}; }
