@@ -1151,5 +1151,32 @@ function applyPreview(d){if(Array.isArray(d.placements)){d.placements.forEach(p=
 })();
 </script>
 <script>function pxKind(p){const n=((p&&p.productName)||'').toLowerCase(),k=/kid/.test(n);if(/hood/.test(n))return k?'kids_hoodie':'hoodie';if(/crew|sweat/.test(n))return 'crewneck';return k?'kids_tshirt':'tshirt'}</script>
+<style id="rvBuy">
+@media(min-width:701px){.ivp-g{position:sticky;top:calc(var(--hdr,62px) + 12px);align-self:start}.ivp-main{width:min(100%,calc((100svh - var(--hdr,62px) - 150px)*.8));margin-inline:auto}}
+@media(max-width:700px){.ivp-g{position:sticky;top:var(--hdr,62px);z-index:6;background:var(--bg);padding-bottom:6px;box-shadow:0 10px 14px -14px rgba(0,0,0,.4)}.ivp-main{height:min(42svh,380px);width:auto;aspect-ratio:4/5;margin-inline:auto}.ivp-th,.ivp-cap{display:none}.ivp-tabs{margin-bottom:6px}}
+.rvb{margin-top:14px;font-size:14px;color:var(--text)}.rvb-l{display:inline-flex;gap:6px;align-items:center;color:var(--text);text-decoration:none;font-weight:500}.rvb-l .rv-st i{font-size:13px}
+.rvq{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:flex-start}.rvq img{width:54px;height:54px;object-fit:cover;flex:none}.rvq blockquote{margin:0;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rvq figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.rvb .rvq{min-height:96px;transition:opacity .35s}.rvbag{display:grid;gap:8px;margin-top:12px}.rvbag .rvq{margin:0}.rvco{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.5}.rvco .rvq{padding:8px 10px}.rvco .rvq blockquote{font-size:13px;-webkit-line-clamp:2}
+</style>
+<script>(function(){
+const KW=/quality|photo|picture|same as|exactly|looks|deliver|arriv|fast|on time|fabric|خام|جود|الصور|الصورة|زي|نفس|توصيل|وصل|بسرعة|سريع|القماش/i;
+const pick=(list,n,photoFirst)=>{const a=list.filter(r=>r&&r.text&&r.text.length<=160&&r.rating>=4);a.sort((x,y)=>(photoFirst?((y.photos||[]).length>0)-((x.photos||[]).length>0):0)||(KW.test(y.text)-KW.test(x.text))||((y.ts||0)-(x.ts||0)));return a.slice(0,n)};
+const q=r=>`<figure class="rvq">${(r.photos||[])[0]?`<img src="${esc(r.photos[0])}" alt="" loading="lazy" width="54" height="54">`:''}<div><blockquote dir="auto">“${esc(r.text)}”</blockquote><figcaption>${esc(r.name||'')}${r.date?' · '+esc(r.date):''}</figcaption></div></figure>`;
+window.rvQ=q;
+/* product page: rating + rotating quote under Customize and buy; ambassador video out of the frozen gallery */
+const _pv=VIEWS.product;VIEWS.product=r=>{const v=_pv(r);if(!v||!v.after)return v;const af=v.after;v.after=()=>{af();try{const p=prod(r.id),a=rvFor(p),all=REVS(),cta=$('#ivpGo');
+ const amb=$('.ivp-amb'),d=$('.ivp-d');if(amb&&d&&!amb.classList.contains('ivp-amb-m')){d.appendChild(amb);amb.classList.add('ivp-amb-m')}
+ if(!cta||!all.length)return;const src=a.length?a:all,qs=pick(a.length>=3?a:all,6);const box=document.createElement('div');box.className='rvb';
+ box.innerHTML=`<a class="rvb-l" href="${a.length>=5?'#reviews':'#/reviews'}">${rvStars(rvAvg(src))} ${rvAvg(src).toFixed(1)} · ${esc(ivL(src.length+' reviews',src.length+' تقييم'))} ›</a>${qs.length?`<div id="rvbQ">${q(qs[0])}</div>`:''}`;
+ cta.after(box);const l=box.querySelector('a');if(a.length>=5)l.onclick=e=>{e.preventDefault();const t=document.getElementById('reviews');if(t)t.scrollIntoView({behavior:'smooth'})};
+ if(qs.length>1){let i=0;const iv=setInterval(()=>{const w=document.getElementById('rvbQ');if(!w){clearInterval(iv);return}i=(i+1)%qs.length;const f=w.firstElementChild;f.style.opacity=0;setTimeout(()=>{w.innerHTML=q(qs[i])},350)},6000)}
+}catch(_){}};return v};
+/* bag: 2 short real reviews above Checkout */
+const _rb=renderBag;renderBag=function(){_rb.apply(this,arguments);try{const b=$('#toCheckout');if(!b)return;let w=$('#rvBag');if(!w){w=document.createElement('div');w.id='rvBag';w.className='rvbag';b.before(w)}const qs=pick(REVS(),2,true);w.innerHTML=qs.map(q).join('')}catch(_){}};
+/* checkout: one small trust line + max 1 review, under the pay button */
+const _ct=coTrust;coTrust=function(){_ct.apply(this,arguments);try{const el=$('#coTrust');if(!el)return;const c=S.cart||{items:[]},dep=S.plan==='DEPOSIT'&&DEP(),dv=dep?depFor(c,c.subtotal||0):0;const ps=el.querySelectorAll('p');ps.forEach((p,i)=>{if(i>0&&!p.closest('[data-igq]'))p.remove()});
+ const line=dep&&dv?ivL(`Pay safely by card or wallet · Your ${money(dv,c.currency)} counts toward the price · Delivered within ${CF().deliveryDays||8} working days`,`ادفع بأمان بالكارت أو المحفظة · الـ ${money(dv,c.currency)} بتتخصم من السعر · التوصيل خلال ${CF().deliveryDays||8} أيام عمل`):ivL(`Pay safely by card or wallet · Delivered within ${CF().deliveryDays||8} working days`,`ادفع بأمان بالكارت أو المحفظة · التوصيل خلال ${CF().deliveryDays||8} أيام عمل`);
+ const r=pick(REVS(),1)[0];const x=document.createElement('div');x.className='rvco';x.innerHTML=`<div>${LOCK} ${esc(line)}</div>${r?q(r):''}`;const first=el.querySelector('p');first?first.after(x):el.prepend(x)}catch(_){}};
+})();</script>
 </body>
 </html>
