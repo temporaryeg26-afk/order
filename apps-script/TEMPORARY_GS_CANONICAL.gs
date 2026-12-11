@@ -32,6 +32,7 @@
 var SCHEMA = {
   REVIEWS: ['REVIEW_ID','ORDER_NUMBER','ORDER_LINE','PRODUCT','DESIGN','COLOUR','SIZE','PRINT_SIZE','RATING','FIT','TEXT','PHOTO_URLS','DISPLAY_NAME','CONSENT_AT','STATUS','BRAND_REPLY','REASON','CREATED_AT','APPROVED_AT','APPROVED_BY','SOURCE','CUSTOMER_NAME','CONSENT_REF','FLAG','UPDATED_AT','CUSTOMER_ID','EDITED_AT'],
   CART_REMINDERS: ['KEY','EMAIL','STAGE','SENT_AT','REF'],
+  EMAIL_OPTOUT: ['EMAIL','AT','SOURCE','NOTE'],
   REVIEW_TOKENS: ['TOKEN','ORDER_ID','ORDER_NUMBER','ORDER_LINE','EMAIL','CREATED_AT','SEND_AFTER','SENT_AT','USED_AT'],
   CHECKOUT_LEADS: ['LEAD_ID','CREATED_AT','UPDATED_AT','NAME','PHONE','EMAIL','INSTAGRAM','CITY','ITEMS','PIECES','PAYMENT_TYPE','AMOUNT_DUE_NOW','ORDER_TOTAL','ORDER_ID','ORDER_NUMBER','STATUS','SOURCE','EARLY_ACCESS'],
   CONFIG: ['KEY','VALUE','DESCRIPTION','UPDATED_AT'],
@@ -1563,7 +1564,7 @@ function TEMPORARY_MINUTE_JOB(){
   MEMO={};
 }
 function TEMPORARY_DAILY_JOB(){
-  sendReviewRequests_(); sendBagReminders_(); markAbandonedAttempts_();
+  sendReviewRequests_(); markAbandonedAttempts_();
   withLock_(function(){
     var cutoff=Date.now()-37*86400000;
     ['CUSTOMER_SESSIONS','ADMIN_SESSIONS'].forEach(function(n){ deleteRows_(n,rows_(n).filter(function(r){return (s_(r.REVOKED_AT)||ms_(r.EXPIRES_AT)<Date.now())&&ms_(r.UPDATED_AT||r.CREATED_AT)<cutoff;}).map(function(r){return r._row;})); });
@@ -1629,6 +1630,7 @@ function installTriggers_(){
   var keep={TEMPORARY_MINUTE_JOB:1,TEMPORARY_DAILY_JOB:1}, have={};
   ScriptApp.getProjectTriggers().forEach(function(t){ var h=t.getHandlerFunction(); if(!keep[h]||have[h]) ScriptApp.deleteTrigger(t); else have[h]=1; });
   if(!have.TEMPORARY_MINUTE_JOB) ScriptApp.newTrigger('TEMPORARY_MINUTE_JOB').timeBased().everyMinutes(1).create();
+  if(!have.TEMPORARY_HOURLY_JOB) ScriptApp.newTrigger('TEMPORARY_HOURLY_JOB').timeBased().everyHours(1).create();
   if(!have.TEMPORARY_DAILY_JOB) ScriptApp.newTrigger('TEMPORARY_DAILY_JOB').timeBased().everyDays(1).atHour(4).create();
 }
 function rebuildSyncMap_(){
@@ -1892,30 +1894,48 @@ function w_saveMetaCapi_(p,sess){ var v=s_(p.token).trim(), pr=PropertiesService
   if(p.clear===true){ pr.deleteProperty('META_CAPI_TOKEN'); audit_('ADMIN',sess.adminId,'META_CAPI_CLEARED','CONFIG','META_CAPI',null,{},null); }
   else if(v){ if(v.length<30||v.length>600||/\s/.test(v)) throw err_('CAPI_TOKEN_INVALID','That token does not look right. Copy it again from Meta Events Manager.'); pr.setProperty('META_CAPI_TOKEN',v); audit_('ADMIN',sess.adminId,'META_CAPI_SET','CONFIG','META_CAPI',null,{},null); }
   return {capiSet:!!capiToken_()}; }
-/* ================= ABANDONED BAG REMINDERS (2 and 5 days, Egyptian Arabic) ================= */
+/* ================= ABANDONED BAG REMINDERS (3h, 24h, 3 days, Egyptian Arabic; hourly) ================= */
+function bagLink_(site,n){ return site+'?bag=1&utm_source=email&utm_medium=cart_reminder&utm_content=e'+n+'#/'; }
+function bagReview_(){ try{ var KW=/quality|photo|picture|same|exactly|looks|fabric|خام|جود|الصور|الصورة|زي|نفس|القماش/i;
+  var a=rows_('REVIEWS').filter(function(r){ var t=s_(r.TEXT); return up_(r.STATUS)==='APPROVED'&&num_(r.RATING,0)>=4&&t&&t.length<=160&&KW.test(t); });
+  if(!a.length) return null; var r=a[Math.floor(Math.random()*a.length)]; return {text:s_(r.TEXT),name:s_(r.DISPLAY_NAME||r.CUSTOMER_NAME).split(/\s+/)[0]}; }catch(e){ return null; } }
 function bagReminderHtml_(stage,name,items,site){ var hi=name?('أهلاً '+escHtml_(name)+'،'):'أهلاً،';
-  var list=items.map(function(i){return '<li style="margin:4px 0">'+escHtml_(i)+'</li>';}).join('');
-  var body=stage===1?
-   '<p>'+hi+'</p><p>لاحظنا إنك سبت القطع دي في الشنطة:</p><ul style="padding-inline-start:18px">'+list+'</ul><p>كل قطعة من TEMPORARY بتتعمل مخصوص بعد الطلب، وكل تصميم معمول منه ٢٠٠ قطعة بس ومش هيتعمل تاني.</p><p>تقدر تحجز دلوقتي بعربون والباقي تدفعه عند الاستلام، والتوصيل مجاني لو طلبت قطعتين أو أكتر.</p>'
-  :'<p>'+hi+'</p><p>ده تذكير أخير بالقطع اللي في شنطتك:</p><ul style="padding-inline-start:18px">'+list+'</ul><p>لو لسه حابب تكمّل، طلبك مستنيك بنفس الطريقة: عربون دلوقتي والباقي عند الاستلام، وبيوصلك خلال ٨ أيام عمل كحد أقصى.</p><p>ولو عندك أي سؤال عن المقاس أو التصميم، رد على الإيميل ده وهنساعدك.</p>';
+  var list='<ul style="padding-inline-start:18px">'+items.map(function(i){return '<li style="margin:4px 0">'+escHtml_(i)+'</li>';}).join('')+'</ul>';
+  var body;
+  if(stage===1) body='<p>'+hi+'</p><p>القطع دي لسه في شنطتك:</p>'+list+'<p>كل قطعة من TEMPORARY بتتعمل مخصوص بعد الطلب، وكل تصميم معمول منه ٢٠٠ قطعة بس ومش هيتعمل تاني.</p><p>تقدر تحجز دلوقتي بعربون والباقي تدفعه عند الاستلام، والتوصيل مجاني لو طلبت قطعتين أو أكتر.</p>';
+  else if(stage===2){ var rv=bagReview_(); body='<p>'+hi+'</p><p>شنطتك لسه مستنياك:</p>'+list+(rv?'<div style="border-inline-start:3px solid #A5684D;padding:6px 14px;margin:18px 0;background:#FBF7EF"><p style="margin:0" dir="auto">«'+escHtml_(rv.text)+'»</p><p style="margin:4px 0 0;font-size:13px;color:#6F6257">'+escHtml_(rv.name)+' · عميل TEMPORARY</p></div>':'')+'<p>احجز بعربون والباقي عند الاستلام، وبيوصلك خلال ٨ أيام عمل كحد أقصى.</p>'; }
+  else body='<p>'+hi+'</p><p>ده تذكير أخير بالقطع اللي في شنطتك:</p>'+list+'<p>لو لسه حابب تكمّل، طلبك مستنيك بنفس الطريقة: عربون دلوقتي والباقي عند الاستلام.</p><p>ولو عندك أي سؤال عن المقاس أو التصميم، رد على الإيميل ده وهنساعدك.</p>';
   return '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#2A211C;background:#F1E7D7;padding:28px;max-width:560px;line-height:1.8"><div style="font-family:Georgia,serif;font-size:22px;letter-spacing:.12em;margin-bottom:16px" dir="ltr">TEMPORARY™</div>'+body+
-   '<p style="margin:24px 0"><a href="'+site+'#/" style="display:inline-block;background:#A5684D;color:#FBF7EF;padding:12px 24px;text-decoration:none">كمّل طلبك</a></p><p style="font-size:12px;color:#6F6257">لو مش حابب توصلك رسايل زي دي، رد على الإيميل ده بكلمة «إلغاء» ومش هنبعتلك تاني.</p></div>'; }
-function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var sent={}, now=Date.now(), site=siteBase_(), DAY=86400000, out=0;
-  rows_('CART_REMINDERS').forEach(function(r){ sent[s_(r.KEY)+'|'+s_(r.STAGE)]=1; sent['em|'+lo_(r.EMAIL)+'|'+s_(r.STAGE)+'|'+Utilities.formatDate(new Date(r.SENT_AT),'Africa/Cairo','yyyyMMdd')]=1; });
+   '<p style="margin:24px 0"><a href="'+bagLink_(site,stage)+'" style="display:inline-block;background:#A5684D;color:#FBF7EF;padding:12px 24px;text-decoration:none">افتح شنطتك</a></p><p style="font-size:12px;color:#6F6257">لو مش حابب توصلك رسايل زي دي، رد على الإيميل ده بكلمة «إلغاء» ومش هنبعتلك تاني.</p></div>'; }
+/* Replies with «إلغاء» (or الغاء / stop / unsubscribe) to our reminder emails stop all future reminders. */
+function checkOptOuts_(){ try{ sheetFor_('EMAIL_OPTOUT'); var have={}; rows_('EMAIL_OPTOUT').forEach(function(r){ have[lo_(r.EMAIL)]=1; });
+  var me=lo_(Session.getEffectiveUser().getEmail()), added=0;
+  GmailApp.search('newer_than:3d subject:TEMPORARY -from:me',0,50).forEach(function(th){ th.getMessages().forEach(function(m){
+    var from=lo_((s_(m.getFrom()).match(/[^<\s]+@[^>\s]+/)||[''])[0]); if(!from||from===me||have[from]) return;
+    var txt=s_(m.getPlainBody()).split(/\n\s*(?:On .*wrote:|في .*كتب|>)/)[0].slice(0,300);
+    if(/إلغاء|الغاء|إلغاء|الغى|unsubscribe|\bstop\b/i.test(txt)){ insert_('EMAIL_OPTOUT',{EMAIL:from,AT:now_(),SOURCE:'REPLY',NOTE:s_(m.getSubject()).slice(0,120)}); have[from]=1; added++; } }); });
+  if(added) audit_('SYSTEM','MAIL','EMAIL_OPTOUT','CUSTOMER','',null,{added:added},null);
+  return have; }catch(e){ console.error('OPTOUT '+e); var h={}; try{ rows_('EMAIL_OPTOUT').forEach(function(r){ h[lo_(r.EMAIL)]=1; }); }catch(_){ } return h; } }
+function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var optout=checkOptOuts_()||{}; var sent={}, now=Date.now(), site=siteBase_(), HR=3600000, DAY=86400000, out=0, recent={};
+  var rem=rows_('CART_REMINDERS'); rem.forEach(function(r){ sent[s_(r.KEY)+'|'+s_(r.STAGE)]=1; sent['em|'+lo_(r.EMAIL)+'|'+s_(r.STAGE)]=(ms_(r.SENT_AT)>now-5*DAY)?1:sent['em|'+lo_(r.EMAIL)+'|'+s_(r.STAGE)]; if(ms_(r.SENT_AT)>now-3*HR) recent[lo_(r.EMAIL)]=1; });
   var paidEmails={}; rows_('ORDERS').forEach(function(o){ if(ms_(o.CREATED_AT)>now-10*DAY) paidEmails[lo_(o.EMAIL)]=1; });
   var cands=[];
   rows_('CARTS').forEach(function(c){ if(up_(c.STATUS)!=='ACTIVE'||num_(c.ITEM_COUNT,0)<1) return; var em=lo_(c.EMAIL); var cu=null; if(!/@/.test(em)&&s_(c.CUSTOMER_ID)){ cu=find_('CUSTOMERS','CUSTOMER_ID',s_(c.CUSTOMER_ID)); em=lo_(cu&&cu.EMAIL); } if(!/@/.test(em)) return;
     var items=where_('CART_ITEMS','CART_ID',s_(c.CART_ID)).map(function(i){return s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)+' · '+s_(i.COLOR)+' · '+s_(i.SIZE)+(num_(i.QUANTITY,1)>1?' × '+num_(i.QUANTITY,1):'');});
     cands.push({key:'cart:'+s_(c.CART_ID),email:em,name:s_(cu&&cu.FULL_NAME).split(/\s+/)[0],since:ms_(c.LAST_ACTIVE_AT||c.UPDATED_AT),items:items}); });
   try{ rows_('CHECKOUT_LEADS').forEach(function(l){ if(up_(l.STATUS)==='PAID'||up_(l.STATUS)==='SIGNUP'||!s_(l.ITEMS)) return; var em=lo_(l.EMAIL||(/@/.test(s_(l.PHONE))?l.PHONE:'')); if(!/@/.test(em)) return; cands.push({key:'lead:'+s_(l.LEAD_ID),email:em,name:s_(l.NAME).split(/\s+/)[0],since:ms_(l.UPDATED_AT||l.CREATED_AT),items:s_(l.ITEMS).split(' | ').filter(String)}); }); }catch(_){}
-  var doneEm={};
-  cands.forEach(function(x){ if(!x.items.length||paidEmails[x.email]) return; var age=now-x.since; var stage=age>=5*DAY?2:age>=2*DAY?1:0; if(!stage||age>12*DAY) return;
-    if(sent[x.key+'|'+stage]||doneEm[x.email+'|'+stage]) return; if(stage===2&&!sent[x.key+'|1']&&!doneEm[x.email+'|1']){} 
-    if(rows_('CART_REMINDERS').some(function(r){return lo_(r.EMAIL)===x.email&&s_(r.STAGE)===String(stage)&&ms_(r.SENT_AT)>now-6*DAY;})) return;
-    try{ MailApp.sendEmail({to:x.email,subject:stage===1?'قطعتك لسه مستنياك في الشنطة · TEMPORARY':'تذكير أخير بشنطتك · TEMPORARY',htmlBody:bagReminderHtml_(stage,x.name,x.items,site),body:'قطعتك لسه في الشنطة: '+site,name:'TEMPORARY'});
-      insert_('CART_REMINDERS',{KEY:x.key,EMAIL:x.email,STAGE:stage,SENT_AT:now_(),REF:x.key}); doneEm[x.email+'|'+stage]=1; out++; }catch(e){ console.error('BAGMAIL '+e); } });
+  cands.sort(function(a,b){ return b.since-a.since; });
+  var doneEm={}, SUBJ={1:'قطعتك لسه مستنياك في الشنطة · TEMPORARY',2:'شنطتك لسه مستنياك · TEMPORARY',3:'تذكير أخير بشنطتك · TEMPORARY'};
+  cands.forEach(function(x){ if(!x.items.length||paidEmails[x.email]||optout[x.email]||recent[x.email]||doneEm[x.email]) return; var age=now-x.since; if(age>4*DAY) return;
+    var stage=age>=3*DAY?3:age>=DAY?2:age>=3*HR?1:0; if(!stage) return;
+    if(sent[x.key+'|'+stage]||sent['em|'+x.email+'|'+stage]) return;
+    try{ MailApp.sendEmail({to:x.email,subject:SUBJ[stage],htmlBody:bagReminderHtml_(stage,x.name,x.items,site),body:'قطعتك لسه في الشنطة: '+bagLink_(site,stage),name:'TEMPORARY'});
+      insert_('CART_REMINDERS',{KEY:x.key,EMAIL:x.email,STAGE:stage,SENT_AT:now_(),REF:x.key}); doneEm[x.email]=1; out++; }catch(e){ console.error('BAGMAIL '+e); } });
   if(out) audit_('SYSTEM','MAIL','BAG_REMINDERS_SENT','CART','',null,{sent:out},null);
  }catch(e){ console.error('BAGREM '+e); } }
+function TEMPORARY_HOURLY_JOB(){ try{ sendBagReminders_(); }catch(e){ console.error('HOURLY '+e); } MEMO={}; }
+/* One-off: run once from the editor to install the hourly trigger. */
+function TEMPORARY_INSTALL_HOURLY(){ var has=ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction()==='TEMPORARY_HOURLY_JOB'; }); if(!has) ScriptApp.newTrigger('TEMPORARY_HOURLY_JOB').timeBased().everyHours(1).create(); console.log(has?'already installed':'installed'); }
 /* ================= ONE-OFF: switch Sheet to the new mockups (run once from the editor) ================= */
 var V2_FILES=["crew-black", "crew-blue", "crew-brown", "crew-huntergreen", "crew-silver", "crew-white", "hoodie-black", "hoodie-blue", "hoodie-brown", "hoodie-huntergreen", "hoodie-pink", "hoodie-silver", "hoodie-white", "khood-black", "khood-huntergreen", "khood-pink", "khood-white", "ktee-black", "ktee-blue", "ktee-green", "ktee-white", "tee-black", "tee-blue", "tee-burgundy", "tee-green", "tee-huntergreen", "tee-white"], V2_PLC={"hoodie":{"D20":[14.42,37.54,75],"D30":[17.58,38.67,75],"L":[5.0,29.8,29.3]},"crew":{"D20":[14.29,29.39,75],"D30":[17.42,34.75,75],"L":[5.0,29.16,28.5]},"tee":{"D20":[14.36,30.96,75],"D30":[17.51,34.94,75],"L":[5.0,30.11,28.5]},"khood":{"D20":[13.73,40.6,75.5],"D30":[16.75,40.92,75.5],"L":[4.6,33.56,31.5]},"ktee":{"D20":[13.7,33.84,75],"D30":[16.7,38.12,75],"L":[4.7,34.01,31.5]}};
 function v2kind_(n){ n=lo_(n); if(/kid/.test(n)) return /hood/.test(n)?'khood':(/tee|t-shirt|shirt/.test(n)?'ktee':''); if(/long/.test(n)) return ''; if(/hood/.test(n)) return 'hoodie'; if(/crew/.test(n)) return 'crew'; if(/tee|t-shirt|shirt|parasola|boulevard/.test(n)) return 'tee'; return ''; }
