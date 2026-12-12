@@ -745,6 +745,7 @@ function transitionOrder_(orderId,next,actorType,actorId,method){
     if(next==='DELIVERED') patch.DELIVERED_AT=t;
     patch_('ORDERS',o._row,patch);
     if(next==='DELIVERED') reviewTokensFor_(Object.assign({},o,patch));
+    if(next==='DELIVERED'){ try{ serialAfterDelivery_(o); }catch(se){ console.error('SERIAL_DELIVERED '+se); } }
     audit_(actorType,actorId,'ORDER_STATUS_CHANGED','ORDER',orderId,{status:cur},{status:next},{method:method||''});
     if(next==='CONFIRMED'){ try{ ensureAuthCard_(orderId); }catch(e){ console.error('AUTH_CARD_FAILED '+orderId+' '+e); } }
     if(next==='CANCELED'){ try{ where_('AUTHENTICITY','ORDER_ID',orderId).forEach(function(c){ patch_('AUTHENTICITY',c._row,{STATUS:'CANCELLED',UPDATED_AT:t,NOTES:T_(('Order canceled. '+s_(c.NOTES)).trim())}); }); }catch(e){ console.error('AUTH_CANCEL_FAILED '+e); } }
@@ -925,7 +926,7 @@ function ensureAuthCard_(orderId){
   var owner=prev&&s_(prev.OWNER_NAME)?s_(prev.OWNER_NAME):ownerName_(o.CUSTOMER_NAME||(cust&&cust.FULL_NAME));
   var items=where_('ORDER_ITEMS','ORDER_ID',orderId).map(function(i){ return s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)+' · '+s_(i.COLOR)+' · '+s_(i.SIZE)+(num_(i.QUANTITY,1)>1?' ×'+num_(i.QUANTITY,1):''); }).join('\n');
   var code=newCardCode_(), t=now_(), row={CARD_ID:uuid_('CARD'),CREATED_AT:t,ORDER_NUMBER:T_(s_(o.ORDER_NUMBER)),OWNER_NAME:T_(owner),TIER:tier,SERIAL_NUMBER:serial,CARD_CODE:code,QR_LINK:authLink_(code),ITEMS:T_(items),CARD_IMAGE_URL:'',STATUS:'ACTIVE',SCANS:0,LAST_SCAN_AT:'',ORDER_ID:s_(orderId),CUSTOMER_ID:s_(o.CUSTOMER_ID),NOTES:'',UPDATED_AT:t};
-  insert_('AUTHENTICITY',row); if(fresh){ try{ sendSerialEmail_(s_(o.EMAIL)||s_(cust&&cust.EMAIL),s_(o.CUSTOMER_NAME)||s_(cust&&cust.FULL_NAME),serial,false); }catch(e){ console.error('SERIAL_MAIL '+e); } } audit_('SYSTEM','AUTH','AUTH_CARD_CREATED','AUTHENTICITY',row.CARD_ID,null,{order:s_(o.ORDER_NUMBER),serial:serial},null);
+  insert_('AUTHENTICITY',row); if(false&&fresh){ try{ sendSerialEmail_(s_(o.EMAIL)||s_(cust&&cust.EMAIL),s_(o.CUSTOMER_NAME)||s_(cust&&cust.FULL_NAME),serial,false); }catch(e){ console.error('SERIAL_MAIL '+e); } } audit_('SYSTEM','AUTH','AUTH_CARD_CREATED','AUTHENTICITY',row.CARD_ID,null,{order:s_(o.ORDER_NUMBER),serial:serial},null);
   return find_('AUTHENTICITY','CARD_CODE',code);
 }
 var AUTH_LIVE=['CONFIRMED','PROCESSING','READY_FOR_DELIVERY','OUT_FOR_DELIVERY','SHIPPED','DELIVERED'];
@@ -2040,6 +2041,11 @@ function payAttempt_(o,method,stage,reason,ref){ try{ sheetFor_('PAYMENT_ATTEMPT
   if(r) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:stage,REASON:T_(reason||''),METHOD:method&&method!=='ANY'&&!s_(r.METHOD)?method:s_(r.METHOD)||method,UPDATED_AT:t});
   else insert_('PAYMENT_ATTEMPTS',{ATTEMPT_ID:uuid_('ATT'),ORDER_ID:s_(o.ORDER_ID),ORDER_NUMBER:s_(o.ORDER_NUMBER),CUSTOMER_ID:s_(o.CUSTOMER_ID),METHOD:method||'',PLAN:isDep_(o)?'DEPOSIT':'FULL',AMOUNT:payNow_(o),STAGE:stage,REASON:T_(reason||''),REFERENCE:s_(ref),CREATED_AT:t,UPDATED_AT:t}); }catch(e){ console.error('ATTEMPT '+e); } }
 function markAbandonedAttempts_(){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var cut=Date.now()-cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60000-600000; rows_('PAYMENT_ATTEMPTS').forEach(function(r){ if(up_(r.STAGE)==='STARTED'&&ms_(r.CREATED_AT)<cut) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:'ABANDONED',REASON:'Opened the payment page and left without paying',UPDATED_AT:now_()}); }); }catch(e){ console.error('ABANDON '+e); } }
+/* Serial number email: sent once per customer, when their first order is marked DELIVERED. */
+function serialAfterDelivery_(o){ var c=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID)); if(!c) return; ensureCols_(sheetFor_('CUSTOMERS'),['SERIAL_EMAILED_AT']); forget_('CUSTOMERS'); c=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID));
+  if(s_(c.SERIAL_EMAILED_AT)) return; var card=null; try{ card=ensureAuthCard_(s_(o.ORDER_ID)); }catch(_){}
+  c=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID)); var serial=s_(c.SERIAL_NUMBER)||s_(card&&card.SERIAL_NUMBER); var to=s_(o.EMAIL)||s_(c.EMAIL); if(!serial||!/@/.test(to)) return;
+  if(sendSerialEmail_(to,s_(o.CUSTOMER_NAME)||s_(c.FULL_NAME),serial,/^DMC/.test(s_(c.CUSTOMER_ID)))) patch_('CUSTOMERS',c._row,{SERIAL_EMAILED_AT:now_(),UPDATED_AT:now_()}); }
 /* ===== DM customers: admin creates customer + order + serial; customer opens account with phone + serial ===== */
 function phoneKey_(v){ var d=s_(v).replace(/\D/g,''); if(d.indexOf('20')===0&&d.length===12) d='0'+d.slice(2); if(d.length===10&&d.charAt(0)==='1') d='0'+d; return d; }
 function sendSerialEmail_(to,name,serial,dm){ if(!/@/.test(s_(to))) return false; var site=siteBase_(), hi=s_(name).split(/\s+/)[0];
@@ -2060,7 +2066,7 @@ function w_createDmCustomer_(p,sess){
   var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:cid,CUSTOMER_NAME:T_(name),EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:money_(subtotal),CURRENCY:currency,DELIVERY_ZONE_ID:'',DELIVERY_FEE:0,PAYMENT_METHOD:'INSTAGRAM_DM',PAYMENT_STATUS:'MANUAL',DELIVERY_GOVERNORATE:T_(gov),DELIVERY_AREA:T_(area),DELIVERY_ADDRESS:T_(addr),CREATED_AT:t,UPDATED_AT:t,ORDER_SOURCE:'INSTAGRAM_DM'};
   insert_('ORDERS',order); insertMany_('ORDER_ITEMS',oi);
   transitionOrder_(orderId,'CONFIRMED','ADMIN',sess.adminId,'INSTAGRAM_DM');
-  var mailed=false; if(email){ try{ mailed=sendSerialEmail_(email,name,serial,true); }catch(e){ console.error('SERIAL_MAIL '+e); } }
+  var mailed=false; if(email){ try{ mailed=sendSerialEmail_(email,name,serial,true); if(mailed){ ensureCols_(sheetFor_('CUSTOMERS'),['SERIAL_EMAILED_AT']); forget_('CUSTOMERS'); var dc=find_('CUSTOMERS','CUSTOMER_ID',cid); if(dc) patch_('CUSTOMERS',dc._row,{SERIAL_EMAILED_AT:now_()}); } }catch(e){ console.error('SERIAL_MAIL '+e); } }
   audit_('ADMIN',sess.adminId,'DM_CUSTOMER_CREATED','CUSTOMER',cid,null,{serial:serial,order:order.ORDER_NUMBER,emailed:mailed},null); bumpRevision_();
   return {ok:true,customerId:cid,serial:serial,orderNumber:order.ORDER_NUMBER,emailed:mailed}; }
 function serialAccess_(p){ var pk=phoneKey_(p.phone), sk=normCode_(p.serial), device=s_(p.deviceId).replace(/[^A-Za-z0-9._:-]/g,'').slice(0,120);
