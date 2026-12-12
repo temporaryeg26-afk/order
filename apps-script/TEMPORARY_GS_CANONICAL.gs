@@ -449,7 +449,7 @@ function publicConfig_(){
   return {brandName:s_(cfg_('BRAND_NAME','TEMPORARY™')),currency:s_(cfg_('CURRENCY','EGP')),storeMode:up_(cfg_('STORE_MODE','OPEN')),codEnabled:cfgBool_('COD_ENABLED',true),
     googleClientId:s_(cfg_('GOOGLE_CLIENT_ID','')),confirmationHours:cfgNum_('CONFIRMATION_HOURS',1),logoUrl:s_(cfg_('LOGO_ASSET_URL','')),logoPrintCm:cfgNum_('LOGO_PRINT_CM',7),
     maxQtyPerLine:cfgNum_('MAX_QTY_PER_LINE',20),designPrintSizes:[20,30],loginRequired:cfgBool_('SITE_LOGIN_REQUIRED',false),
-    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntId_('WALLET')>0,payMethods:pmReady_()?pmMethods_():[],igDm:s_(cfg_('INSTAGRAM_DM_URL','https://ig.me/m/temporary_eg')),showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
+    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntId_('WALLET')>0,payMethods:pmReady_()?pmMethods_():[], cod:pmReady_()&&cfgBool_('COD_OPTION_ENABLED',true),igDm:s_(cfg_('INSTAGRAM_DM_URL','https://ig.me/m/temporary_eg')),showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
     dropName:s_(cfg_('DROP_NAME','')),dropNameAr:s_(cfg_('DROP_NAME_AR','')),metaPixelId:s_(cfg_('META_PIXEL_ID','')).replace(/[^0-9]/g,''),deliveryDays:cfgNum_('DELIVERY_WORKING_DAYS',8),freeDeliveryMinPieces:freeMin_(),deposit:{enabled:depOn_()&&paymentProvider_()==='PAYMOB',low:cfgNum_('DEPOSIT_LOW',500),high:cfgNum_('DEPOSIT_HIGH',900),threshold:cfgNum_('DEPOSIT_THRESHOLD',900)},paymentMinutes:cfgNum_('PAYMOB_PAYMENT_MINUTES',60)};
 }
 function siteBundle_(){
@@ -661,12 +661,12 @@ function createOrder_(p){
     assertStock_(qtyByDesign);
     fee=deliveryFeeFor_(zone.deliveryFee,piecesOf_(oi));
     var total=money_(subtotal+fee);
-    var online=provider==='PAYMOB';
+    var codPick=up_(p.payMethod)==='COD'&&cfgBool_('COD_OPTION_ENABLED',true); var online=provider==='PAYMOB'&&!codPick;
     var dep=online&&depOn_()&&up_(p.paymentPlan)==='DEPOSIT', payNow=dep?depositFor_(oi,total):total; if(dep&&payNow>=total){dep=false;payNow=total;}
     var pmeth=online?(dep?'DEPOSIT':'ONLINE'):'COD';
     var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:sess.customerId,CUSTOMER_NAME:name,EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:total,CURRENCY:currency,
       DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:pmeth,PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
-    var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
+    var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(codPick?24:1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
     var conf={CONFIRMATION_ID:uuid_('CNF'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,EXPIRES_AT:exp,STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
     var cartBefore=plain_(find_('CARTS','CART_ID',cart.CART_ID)), done=[];
     try{
@@ -808,10 +808,10 @@ function sendEmailJob_(job){
   if(job.type==='CUSTOMER_CONFIRMATION'){
     if(!cfgBool_('ORDER_CONFIRMATION_EMAIL_ENABLED',true)) return false;
     var c=find_('ORDER_CONFIRMATIONS','ORDER_ID',job.orderId); if(!c||up_(c.STATUS)!=='PENDING') return false;
-    var url=s_(cfg_('CONFIRMATION_PAGE_URL','')).replace(/\/$/,'')+'?token='+encodeURIComponent(confToken_(s_(o.ORDER_ID),c.EXPIRES_AT));
+    var url=(s_(cfg_('CONFIRMATION_PAGE_URL',''))||(siteBase_()+'#confirmorder')).replace(/\/$/,'')+'?token='+encodeURIComponent(confToken_(s_(o.ORDER_ID),c.EXPIRES_AT));
     var until=Utilities.formatDate(new Date(ms_(c.EXPIRES_AT)),'Africa/Cairo','dd MMM yyyy, HH:mm');
-    var html='<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:32px;color:#111"><div style="font-weight:700;letter-spacing:2px;font-size:20px">'+escHtml_(brand)+'</div><h1 style="font-size:24px;margin:28px 0 10px">CONFIRM YOUR ORDER</h1><p>Hi '+escHtml_(o.CUSTOMER_NAME)+', your order is waiting for your confirmation.</p><div style="border:1px solid #ddd;padding:16px;margin:20px 0"><b>Order:</b> '+escHtml_(o.ORDER_NUMBER)+'<br><b>Delivery:</b> '+num_(o.DELIVERY_FEE,0).toFixed(2)+' '+escHtml_(cur)+'<br><b>Total:</b> '+num_(o.TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</div><p style="text-align:center"><a href="'+escHtml_(url)+'" style="display:inline-block;padding:16px 28px;background:#111;color:#fff;text-decoration:none;font-weight:700">CONFIRM ORDER</a></p><p style="color:#555;font-size:13px">Confirm before <b>'+until+'</b> (Cairo). Unconfirmed orders expire automatically.</p><p style="font-size:12px">EVERYTHING IS TEMPORARY</p></div>';
-    MailApp.sendEmail({to:s_(o.EMAIL),subject:'CONFIRM YOUR '+brand+' ORDER · '+s_(o.ORDER_NUMBER),htmlBody:html,body:'Confirm your order '+s_(o.ORDER_NUMBER)+': '+url});
+    var html='<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:32px;color:#111"><div style="font-weight:700;letter-spacing:2px;font-size:20px">'+escHtml_(brand)+'</div><h1 style="font-size:24px;margin:28px 0 10px">CONFIRM YOUR ORDER</h1><p>Hi '+escHtml_(o.CUSTOMER_NAME)+', your order is waiting for your confirmation.</p><p dir="rtl" style="text-align:right">أهلاً، طلبك مستني تأكيدك. اضغط «CONFIRM ORDER» تحت علشان نبدأ نجهزه. الدفع كاش عند الاستلام.</p><div style="border:1px solid #ddd;padding:16px;margin:20px 0"><b>Order:</b> '+escHtml_(o.ORDER_NUMBER)+'<br><b>Delivery:</b> '+num_(o.DELIVERY_FEE,0).toFixed(2)+' '+escHtml_(cur)+'<br><b>Total:</b> '+num_(o.TOTAL,0).toFixed(2)+' '+escHtml_(cur)+'</div><p style="text-align:center"><a href="'+escHtml_(url)+'" style="display:inline-block;padding:16px 28px;background:#111;color:#fff;text-decoration:none;font-weight:700">CONFIRM ORDER</a></p><p style="color:#555;font-size:13px">Confirm before <b>'+until+'</b> (Cairo). Unconfirmed orders expire automatically.</p><p dir="rtl" style="text-align:right;color:#555;font-size:13px">أكّد قبل <b>'+until+'</b> بتوقيت القاهرة، وإلا الطلب هيتلغي تلقائياً.</p><p style="font-size:12px">EVERYTHING IS TEMPORARY</p></div>';
+    MailApp.sendEmail({to:s_(o.EMAIL),subject:'أكّد طلبك · CONFIRM YOUR '+brand+' ORDER · '+s_(o.ORDER_NUMBER),htmlBody:html,body:'Confirm your order '+s_(o.ORDER_NUMBER)+': '+url});
     logEmail_(job.orderId,job.type,s_(o.EMAIL),'SENT',(job.attempts||0)+1,''); return true;
   }
   if(job.type==='CUSTOMER_ORDER_RECEIVED'){ sendOrderReceived_(o); logEmail_(job.orderId,job.type,s_(o.EMAIL),'SENT',(job.attempts||0)+1,''); return true; }
