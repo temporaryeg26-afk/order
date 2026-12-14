@@ -3,7 +3,7 @@
    Every piece opens a quick panel (colour, design, front/back, 20x20 / 30x30); "Customize & buy" opens the site's own customizer. */
 (function(){
 'use strict';
-const BASE=((document.currentScript&&document.currentScript.src)||'assets/shop/shop.js').replace(/shop\.js.*$/,'');
+const BASE='assets/shop/';
 const ROOT=BASE.replace(/assets\/shop\/$/,'');
 const A=n=>ROOT+'assets/'+n;
 const IDS=['ivory','maison','atelier','drop','broadcast','edition','swift','hyper','concept','index','sleek'];
