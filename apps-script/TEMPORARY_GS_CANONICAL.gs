@@ -449,7 +449,7 @@ function publicConfig_(){
   return {brandName:s_(cfg_('BRAND_NAME','TEMPORARY™')),currency:s_(cfg_('CURRENCY','EGP')),storeMode:up_(cfg_('STORE_MODE','OPEN')),codEnabled:cfgBool_('COD_ENABLED',true),
     googleClientId:s_(cfg_('GOOGLE_CLIENT_ID','')),confirmationHours:cfgNum_('CONFIRMATION_HOURS',1),logoUrl:s_(cfg_('LOGO_ASSET_URL','')),logoPrintCm:cfgNum_('LOGO_PRINT_CM',7),
     maxQtyPerLine:cfgNum_('MAX_QTY_PER_LINE',20),designPrintSizes:[20,30],loginRequired:cfgBool_('SITE_LOGIN_REQUIRED',false),
-    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntId_('WALLET')>0,payMethods:pmReady_()?pmMethods_():[], cod:pmReady_()&&cfgBool_('COD_OPTION_ENABLED',true),igDm:s_(cfg_('INSTAGRAM_DM_URL','https://ig.me/m/temporary_eg')),showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
+    paymentProvider:paymentProvider_(),paymobMode:pmMode_(),walletEnabled:pmIntId_('WALLET')>0,payMethods:pmReady_()?pmMethods_():[], cod:pmReady_()&&cfgBool_('COD_OPTION_ENABLED',true), ga4:s_(cfg_('GA4_MEASUREMENT_ID','')).trim(),igDm:s_(cfg_('INSTAGRAM_DM_URL','https://ig.me/m/temporary_eg')),showPiecesLeft:cfgBool_('SHOW_PIECES_LEFT',true),piecesLeftMax:cfgNum_('PIECES_LEFT_MAX',0),
     dropName:s_(cfg_('DROP_NAME','')),dropNameAr:s_(cfg_('DROP_NAME_AR','')),metaPixelId:s_(cfg_('META_PIXEL_ID','')).replace(/[^0-9]/g,''),deliveryDays:cfgNum_('DELIVERY_WORKING_DAYS',8),freeDeliveryMinPieces:freeMin_(),deposit:{enabled:depOn_()&&paymentProvider_()==='PAYMOB',low:cfgNum_('DEPOSIT_LOW',500),high:cfgNum_('DEPOSIT_HIGH',900),threshold:cfgNum_('DEPOSIT_THRESHOLD',900)},paymentMinutes:cfgNum_('PAYMOB_PAYMENT_MINUTES',60)};
 }
 function siteBundle_(){
@@ -745,6 +745,7 @@ function transitionOrder_(orderId,next,actorType,actorId,method){
     if(next==='DELIVERED') patch.DELIVERED_AT=t;
     patch_('ORDERS',o._row,patch);
     if(next==='DELIVERED') reviewTokensFor_(Object.assign({},o,patch));
+    if(next==='DELIVERED'&&up_(o.PAYMENT_METHOD)==='COD'){ try{ capiPurchase_(Object.assign({},o,patch)); }catch(ce){ console.error('CAPI_COD '+ce); } }
     if(next==='DELIVERED'){ try{ serialAfterDelivery_(o); }catch(se){ console.error('SERIAL_DELIVERED '+se); } }
     audit_(actorType,actorId,'ORDER_STATUS_CHANGED','ORDER',orderId,{status:cur},{status:next},{method:method||''});
     if(next==='CONFIRMED'){ try{ ensureAuthCard_(orderId); }catch(e){ console.error('AUTH_CARD_FAILED '+orderId+' '+e); } }
@@ -775,7 +776,13 @@ function expirePendingOrders_(){
   return withLock_(function(){
     var n=0, nowT=Date.now(), confs={}; rows_('ORDER_CONFIRMATIONS').forEach(function(c){confs[s_(c.ORDER_ID)]=c;});
     rows_('ORDERS').filter(function(o){ var c=confs[s_(o.ORDER_ID)]; return up_(o.ORDER_STATUS)==='PENDING'&&c&&up_(c.STATUS)==='PENDING'&&ms_(c.EXPIRES_AT)<=nowT; })
-      .map(function(o){return s_(o.ORDER_ID);}).forEach(function(id){ try{ transitionOrder_(id,'CANCELED','SYSTEM','SYSTEM','TIMEOUT'); n++; }catch(e){ console.error('EXPIRE '+id+' '+e); } });
+      .forEach(function(o){ var id=s_(o.ORDER_ID); try{
+        if(up_(o.PAYMENT_METHOD)==='COD'){ transitionOrder_(id,'CANCELED','SYSTEM','SYSTEM','TIMEOUT'); n++; return; }
+        /* Online payment not finished: keep the order, mark it, tell the owner (once). */
+        var t=now_(); patch_('ORDERS',o._row,{PAYMENT_STATUS:'NOT_COMPLETED',UPDATED_AT:t}); var c=confs[id]; patch_('ORDER_CONFIRMATIONS',c._row,{STATUS:'PAYMENT_NOT_COMPLETED',UPDATED_AT:t});
+        try{ var to=list_(cfg_('ADMIN_NOTIFICATION_EMAILS','')).slice(0,2); if(to.length) MailApp.sendEmail({to:to.join(','),subject:'TEMPORARY — PAYMENT NOT COMPLETED '+s_(o.ORDER_NUMBER),body:['The customer started an online payment but did not finish it. The order is kept as "Payment not completed".','Order: '+s_(o.ORDER_NUMBER),'Customer: '+s_(o.CUSTOMER_NAME),'Phone / WhatsApp: '+s_(o.PHONE),'Email: '+s_(o.EMAIL),'Total: '+s_(o.TOTAL)+' '+s_(o.CURRENCY),'Area: '+s_(o.DELIVERY_GOVERNORATE)+' / '+s_(o.DELIVERY_AREA)].join('\n'),name:'TEMPORARY'}); }catch(me){ console.error('NOTCOMPLETED_MAIL '+me); }
+        audit_('SYSTEM','PAYMENT','PAYMENT_NOT_COMPLETED','ORDER',id,null,{phone:s_(o.PHONE)},null); n++;
+      }catch(e){ console.error('EXPIRE '+id+' '+e); } });
     return n;
   });
 }
@@ -1816,7 +1823,7 @@ function pmCents_(v){ return Math.round(num_(v,0)*100); }
 function pmIntention_(o,items,method){
   var mode=pmMode_(), sk=pmSecret_('SECRET_KEY'), pk=s_(cfg_('PAYMOB_PUBLIC_KEY_'+mode,'')), ints=pmIntegrations_(mode,method);
   if(!sk||!pk||!ints.length) throw err_('PAYMENT_NOT_AVAILABLE','Online payment is not available right now. Please try again later.');
-  var nm=s_(o.CUSTOMER_NAME).trim().split(/\s+/), first=nm[0]||'Customer', last=nm.slice(1).join(' ')||'.';
+  var nm=s_(o.CUSTOMER_NAME).trim().split(/\s+/), first=nm[0]||'Customer', last=nm.slice(1).join(' ')||first;
   var lines=items.map(function(i){ return {name:(s_(i.PRODUCT_NAME)+' · '+s_(i.DESIGN_NAME)).slice(0,50),amount:pmCents_(i.UNIT_PRICE),description:(s_(i.COLOR)+' / '+s_(i.SIZE)).slice(0,50),quantity:num_(i.QUANTITY,1)}; });
   if(num_(o.DELIVERY_FEE,0)>0) lines.push({name:'Delivery',amount:pmCents_(o.DELIVERY_FEE),description:'Delivery',quantity:1});
   if(isDep_(o)) lines=[{name:('Deposit · '+s_(o.ORDER_NUMBER)).slice(0,50),amount:pmCents_(payNow_(o,items)),description:'Rest paid cash on delivery',quantity:1}];
@@ -1824,8 +1831,8 @@ function pmIntention_(o,items,method){
   if(amount!==pmCents_(payNow_(o,items))) throw err_('PAYMENT_TOTAL_MISMATCH','Order total mismatch. Please try again.');
   var ref=s_(o.ORDER_ID)+'-P'+Date.now().toString(36).toUpperCase(), hook=hookUrl_();
   var body={amount:amount,currency:s_(o.CURRENCY)||'EGP',payment_methods:ints,items:lines,
-    billing_data:{first_name:first.slice(0,50),last_name:last.slice(0,50),email:s_(o.EMAIL),phone_number:s_(o.PHONE),street:s_(o.DELIVERY_ADDRESS).slice(0,200)||'NA',building:'NA',floor:'NA',apartment:'NA',city:s_(o.DELIVERY_AREA)||'NA',state:s_(o.DELIVERY_GOVERNORATE)||'NA',country:'EG'},
-    customer:{first_name:first.slice(0,50),last_name:last.slice(0,50),email:s_(o.EMAIL)},
+    billing_data:{first_name:first.slice(0,50)||'NA',last_name:last.slice(0,50)||first.slice(0,50)||'NA',email:/@/.test(s_(o.EMAIL))?s_(o.EMAIL):('order-'+s_(o.ORDER_NUMBER).toLowerCase()+'@temporary-eg.com'),phone_number:s_(o.PHONE)||'NA',street:s_(o.DELIVERY_ADDRESS).slice(0,200)||'NA',building:'NA',floor:'NA',apartment:'NA',city:s_(o.DELIVERY_AREA)||'NA',state:s_(o.DELIVERY_GOVERNORATE)||'NA',country:'EG'},
+    customer:{first_name:first.slice(0,50)||'NA',last_name:last.slice(0,50)||first.slice(0,50)||'NA',email:/@/.test(s_(o.EMAIL))?s_(o.EMAIL):('order-'+s_(o.ORDER_NUMBER).toLowerCase()+'@temporary-eg.com')},
     special_reference:ref,expiration:Math.max(900,cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60),redirection_url:siteBase_(),extras:{order_number:s_(o.ORDER_NUMBER)}};
   if(hook) body.notification_url=hook;
   var r=pmFetch_('/v1/intention/',{method:'post',contentType:'application/json',headers:{Authorization:'Token '+sk},payload:JSON.stringify(body)});
