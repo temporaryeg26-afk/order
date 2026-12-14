@@ -745,7 +745,7 @@ function transitionOrder_(orderId,next,actorType,actorId,method){
     if(next==='DELIVERED') patch.DELIVERED_AT=t;
     patch_('ORDERS',o._row,patch);
     if(next==='DELIVERED') reviewTokensFor_(Object.assign({},o,patch));
-    if(next==='DELIVERED'&&up_(o.PAYMENT_METHOD)==='COD'){ try{ capiPurchase_(Object.assign({},o,patch)); }catch(ce){ console.error('CAPI_COD '+ce); } }
+    if(next==='CONFIRMED'&&cur==='PENDING'&&up_(o.PAYMENT_METHOD)==='COD'){ try{ capiPurchase_(Object.assign({},o,patch)); }catch(ce){ console.error('CAPI_COD '+ce); } }
     if(next==='DELIVERED'){ try{ serialAfterDelivery_(o); }catch(se){ console.error('SERIAL_DELIVERED '+se); } }
     audit_(actorType,actorId,'ORDER_STATUS_CHANGED','ORDER',orderId,{status:cur},{status:next},{method:method||''});
     if(next==='CONFIRMED'){ try{ ensureAuthCard_(orderId); }catch(e){ console.error('AUTH_CARD_FAILED '+orderId+' '+e); } }
