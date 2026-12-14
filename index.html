@@ -1204,10 +1204,10 @@ const _ra=renderAccount;renderAccount=function(){_ra.apply(this,arguments);try{c
 <script>(function(){
 VIEWS.checkout=r=>{const v=Object.assign({},VIEWS.home(r)||{});v.title=fdL('Your order','طلبك');const af=v.after;v.after=()=>{af&&af();let k=0;const tick=()=>{k++;try{if(S.cart&&S.cart.itemCount){const b=$('#toCheckout');if(b)b.click();else openCheckout();return}if(k<12&&(S.authPending||S.token&&!S.customer)){setTimeout(tick,500);return}if(!S.customer&&!S.token){openSignIn();return}renderBag();openL('bag')}catch(_){}};setTimeout(tick,300)};return v};
 /* GA4 (only when a Measurement ID is set in CONFIG: GA4_MEASUREMENT_ID) */
-let ga=false;const gaInit=()=>{const id=CF().ga4;if(ga||!id)return;ga=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',id);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);document.head.appendChild(s)};
+let ga=false;const gaInit=()=>{const id=CF().ga4||'G-SZVD4SPSJ9';if(ga||!id)return;ga=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',id);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);document.head.appendChild(s)};
 const MAP={ViewContent:'view_item',AddToCart:'add_to_cart',InitiateCheckout:'begin_checkout',AddPaymentInfo:'add_payment_info',Purchase:'purchase'};
 const _px=px;px=function(ev,data,opt){const r=_px.apply(this,arguments);try{gaInit();const g=MAP[ev];if(g&&window.gtag){const d=data||{};gtag('event',g,{currency:d.currency||'EGP',value:Number(d.value)||0,transaction_id:d.order_id||undefined,payment_type:d.payment_type||undefined,items:(d.content_ids||[]).map(x=>({item_id:String(x)}))})}}catch(_){}return r};
-let n=0;const t=setInterval(()=>{n++;try{if(CF().ga4){gaInit();clearInterval(t)}}catch(_){}if(n>30)clearInterval(t)},1000);
+let n=0;const t=setInterval(()=>{n++;try{if(S.B){gaInit();clearInterval(t)}}catch(_){}if(n>30)clearInterval(t)},1000);
 })();</script>
 <script>document.addEventListener('click',e=>{try{if(e.target.closest('#ivpDs,#ivpPs,#ivpCs')&&S.ivp&&S.ivp.m!=='piece'){S.ivp.m='piece';S.ivp.i=0}}catch(_){}},true);
 try{const _rm=renderMenu;renderMenu=function(){_rm.apply(this,arguments);try{document.querySelectorAll('#mnavLinks a[href="#/verify"]').forEach(a=>a.remove())}catch(_){}}}catch(_){}</script>
