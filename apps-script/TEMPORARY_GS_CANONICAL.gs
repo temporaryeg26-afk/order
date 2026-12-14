@@ -666,7 +666,7 @@ function createOrder_(p){
     var pmeth=online?(dep?'DEPOSIT':'ONLINE'):'COD';
     var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:sess.customerId,CUSTOMER_NAME:name,EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:total,CURRENCY:currency,
       DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:pmeth,PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
-    var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(codPick?24:1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
+    var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(codPick?48:1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
     var conf={CONFIRMATION_ID:uuid_('CNF'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,EXPIRES_AT:exp,STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
     var cartBefore=plain_(find_('CARTS','CART_ID',cart.CART_ID)), done=[];
     try{
@@ -1509,7 +1509,7 @@ var CUSTOMER_ROUTES={
   googleauth:customerLogin_, sessionbootstrap:function(p){ var s=customerSession_(p); return {customer:customerPublic_(s.customer),expiresAt:iso_(s.session.EXPIRES_AT)}; },
   context:customerContext_, cart:cartRoute_, deliveryquote:deliveryQuoteRoute_, createorder:createOrder_, checkoutlead:checkoutLead_, reviewtoken:reviewToken_, submitreview:submitReview_, myreviews:myReviews_, myreviewsave:myReviewSave_, capievent:capiEvent_, orders:customerOrders_, logout:customerLogout_,
   trackevent:trackEvent_, contactinquiry:contactInquiry_, confirmationdata:confirmationData_, confirmorder:confirmOrderFromToken_,
-  guestsession:guestSession_, serialaccess:serialAccess_, profilesave:profileSave_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
+  guestsession:guestSession_, serialaccess:serialAccess_, profilesave:profileSave_, resendconfirm:resendConfirm_, paymobreturn:pmReturn_, paymobretry:pmRetry_, foundersjoin:foundersJoin_
 };
 var ADMIN_ROUTES={
   admingoogleauth:adminLogin_, adminsessionbootstrap:function(p){ var s=adminSession_(p); return {admin:adminPublic_(s.admin),expiresAt:iso_(s.session.EXPIRES_AT)}; },
@@ -1942,7 +1942,7 @@ function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var optout=check
       insert_('CART_REMINDERS',{KEY:x.key,EMAIL:x.email,STAGE:stage,SENT_AT:now_(),REF:x.key}); doneEm[x.email]=1; out++; }catch(e){ console.error('BAGMAIL '+e); } });
   if(out) audit_('SYSTEM','MAIL','BAG_REMINDERS_SENT','CART','',null,{sent:out},null);
  }catch(e){ console.error('BAGREM '+e); } }
-function TEMPORARY_HOURLY_JOB(){ try{ sendBagReminders_(); }catch(e){ console.error('HOURLY '+e); } MEMO={}; }
+function TEMPORARY_HOURLY_JOB(){ try{ sendBagReminders_(); }catch(e){ console.error('HOURLY '+e); } try{ notifyUnconfirmedCod_(); }catch(e){ console.error('HOURLY2 '+e); } MEMO={}; }
 /* One-off: run once from the editor to install the hourly trigger. */
 function TEMPORARY_INSTALL_HOURLY(){ var has=ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction()==='TEMPORARY_HOURLY_JOB'; }); if(!has) ScriptApp.newTrigger('TEMPORARY_HOURLY_JOB').timeBased().everyHours(1).create(); console.log(has?'already installed':'installed'); }
 /* ================= ONE-OFF: switch Sheet to the new mockups (run once from the editor) ================= */
@@ -2048,6 +2048,25 @@ function payAttempt_(o,method,stage,reason,ref){ try{ sheetFor_('PAYMENT_ATTEMPT
   if(r) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:stage,REASON:T_(reason||''),METHOD:method&&method!=='ANY'&&!s_(r.METHOD)?method:s_(r.METHOD)||method,UPDATED_AT:t});
   else insert_('PAYMENT_ATTEMPTS',{ATTEMPT_ID:uuid_('ATT'),ORDER_ID:s_(o.ORDER_ID),ORDER_NUMBER:s_(o.ORDER_NUMBER),CUSTOMER_ID:s_(o.CUSTOMER_ID),METHOD:method||'',PLAN:isDep_(o)?'DEPOSIT':'FULL',AMOUNT:payNow_(o),STAGE:stage,REASON:T_(reason||''),REFERENCE:s_(ref),CREATED_AT:t,UPDATED_AT:t}); }catch(e){ console.error('ATTEMPT '+e); } }
 function markAbandonedAttempts_(){ try{ sheetFor_('PAYMENT_ATTEMPTS'); var cut=Date.now()-cfgNum_('PAYMOB_PAYMENT_MINUTES',60)*60000-600000; rows_('PAYMENT_ATTEMPTS').forEach(function(r){ if(up_(r.STAGE)==='STARTED'&&ms_(r.CREATED_AT)<cut) patch_('PAYMENT_ATTEMPTS',r._row,{STAGE:'ABANDONED',REASON:'Opened the payment page and left without paying',UPDATED_AT:now_()}); }); }catch(e){ console.error('ABANDON '+e); } }
+/* COD: customer can fix the email on the success screen and resend the confirmation (max 3 times). */
+function resendConfirm_(p){ var s=customerSession_(p); return withLock_(function(){
+  var o=find_('ORDERS','ORDER_ID',s_(p.orderId)); if(!o||s_(o.CUSTOMER_ID)!==s_(s.customerId)) throw err_('ORDER_NOT_FOUND','Order not found.');
+  var c=find_('ORDER_CONFIRMATIONS','ORDER_ID',s_(o.ORDER_ID)); if(up_(o.ORDER_STATUS)!=='PENDING'||!c||up_(c.STATUS)!=='PENDING') throw err_('ALREADY_CONFIRMED','This order is already confirmed or closed.');
+  var pr=PropertiesService.getScriptProperties(), k='RESEND_'+s_(o.ORDER_ID), n=num_(pr.getProperty(k),0); if(n>=3) throw err_('TOO_MANY_RESENDS','Too many emails. We will call you to confirm.');
+  if(s_(p.email).trim()){ var em=email_(p.email); patch_('ORDERS',o._row,{EMAIL:em,UPDATED_AT:now_()}); var cu=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID)); if(cu&&!s_(cu.GOOGLE_SUB)) patch_('CUSTOMERS',cu._row,{EMAIL:em,UPDATED_AT:now_()}); }
+  pr.setProperty(k,String(n+1)); var ok=sendEmailJob_({type:'CUSTOMER_CONFIRMATION',orderId:s_(o.ORDER_ID)});
+  audit_('CUSTOMER',s.customerId,'CONFIRMATION_RESENT','ORDER',s_(o.ORDER_ID),null,{email:s_(p.email)},null);
+  return {sent:!!ok,email:s_(find_('ORDERS','ORDER_ID',s_(o.ORDER_ID)).EMAIL)}; }); }
+/* Owner call list: unconfirmed COD orders older than 3 hours, emailed once each. */
+function notifyUnconfirmedCod_(){ try{ var pr=PropertiesService.getScriptProperties(), confs={}, now=Date.now(), list=[];
+  rows_('ORDER_CONFIRMATIONS').forEach(function(c){ confs[s_(c.ORDER_ID)]=c; });
+  rows_('ORDERS').forEach(function(o){ var c=confs[s_(o.ORDER_ID)]; if(up_(o.ORDER_STATUS)!=='PENDING'||up_(o.PAYMENT_METHOD)!=='COD'||!c||up_(c.STATUS)!=='PENDING') return;
+    if(now-ms_(o.CREATED_AT)<3*3600000||pr.getProperty('CODCALL_'+s_(o.ORDER_ID))) return; list.push(o); });
+  if(!list.length) return; var to=list_(cfg_('ADMIN_NOTIFICATION_EMAILS','')).slice(0,2); if(!to.length) return;
+  MailApp.sendEmail({to:to.join(','),subject:'TEMPORARY — CALL TO CONFIRM: '+list.length+' cash order'+(list.length>1?'s':''),name:'TEMPORARY',
+    body:'These cash-on-delivery orders were not confirmed by email after 3 hours. Call the customer, then press "Confirmed by phone" in Admin → Orders.\n\n'+list.map(function(o){ return s_(o.ORDER_NUMBER)+' · '+s_(o.CUSTOMER_NAME)+' · '+s_(o.PHONE)+' · '+s_(o.TOTAL)+' '+s_(o.CURRENCY)+' · '+s_(o.DELIVERY_GOVERNORATE)+' / '+s_(o.DELIVERY_AREA); }).join('\n')+'\n\nUnconfirmed cash orders cancel automatically 48 hours after they are placed.'});
+  list.forEach(function(o){ pr.setProperty('CODCALL_'+s_(o.ORDER_ID),'1'); });
+ }catch(e){ console.error('CODCALL '+e); } }
 /* Serial number email: sent once per customer, when their first order is marked DELIVERED. */
 function serialAfterDelivery_(o){ var c=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID)); if(!c) return; ensureCols_(sheetFor_('CUSTOMERS'),['SERIAL_EMAILED_AT']); forget_('CUSTOMERS'); c=find_('CUSTOMERS','CUSTOMER_ID',s_(o.CUSTOMER_ID));
   if(s_(c.SERIAL_EMAILED_AT)) return; var card=null; try{ card=ensureAuthCard_(s_(o.ORDER_ID)); }catch(_){}
