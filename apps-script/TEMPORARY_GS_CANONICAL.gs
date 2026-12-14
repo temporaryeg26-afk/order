@@ -1129,7 +1129,7 @@ function adminSettings_(){
 }
 function health_(deep){
   var ss=db_(), missing=Object.keys(SCHEMA).filter(function(n){return !ss.getSheetByName(n);}), missingCols={};
-  Object.keys(SCHEMA).forEach(function(n){ if(missing.indexOf(n)>-1) return; var h=table_(n).headers; var m=SCHEMA[n].filter(function(c){return h.indexOf(c)===-1;}); if(m.length) missingCols[n]=m; });
+  Object.keys(SCHEMA).forEach(function(n){ if(missing.indexOf(n)>-1) return; var h=table_(n).headers; var m=SCHEMA[n].filter(function(c){return h.indexOf(c)===-1;}); if(m.length){ try{ ensureCols_(ss.getSheetByName(n),m); forget_(n); }catch(_){ missingCols[n]=m; } } });
   var trig=ScriptApp.getProjectTriggers().map(function(t){return t.getHandlerFunction();}), quota=null; try{quota=MailApp.getRemainingDailyQuota();}catch(_){}
   var out={status:(missing.length||Object.keys(missingCols).length)?'DEGRADED':'OPERATIONAL',missingSheets:missing,missingColumns:missingCols,minuteJob:trig.indexOf('TEMPORARY_MINUTE_JOB')>-1,dailyJob:trig.indexOf('TEMPORARY_DAILY_JOB')>-1,emailQuota:quota,revision:revision_(),serverTime:new Date().toISOString()};
   if(deep&&!missing.length){ out.missingPlacements=missingPlacements_().length; out.activeDeliveryZones=deliveryZones_(false).length; out.owners=rows_('ADMIN_USERS').filter(function(a){return up_(a.ROLE)==='OWNER'&&bool_(a.ACTIVE,false);}).length; }
