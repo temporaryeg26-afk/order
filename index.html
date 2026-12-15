@@ -1039,7 +1039,7 @@ function topSum(){const el=$('#coTop');if(!el)return;const c=S.cart||{items:[]},
  el.innerHTML=rows.map(([a,b],i)=>`<div class="r${i>1?' k':''}"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`).join('')+(S.plan==='COD'&&!q&&!free?`<small>${esc(fdL('* final delivery fee after you choose your area','* سعر التوصيل النهائي بعد اختيار المنطقة'))}</small>`:'');
  const save=zfee>0?zfee:(mn||0);
  const tg=`<div class="ptog pt2" role="radiogroup">${on?`<button type="button" data-pl="FULL" class="${S.plan==='FULL'?'on':''}"><span class="pbest">${esc(fdL('Best choice','الأفضل'))}</span><b>${esc(fdL('Pay online by card or wallet','ادفع أونلاين بالكارت أو المحفظة'))}</b><small>${esc(fdL('Free delivery · Order confirmed instantly','التوصيل مجاني · طلبك يتأكد فورًا'))}</small>${save&&!free?`<em>${esc(fdL('You save '+money(save,c.currency)+' delivery','وفّرت '+money(save,c.currency)+' توصيل'))}</em>`:''}</button>`:''}${cod?`<button type="button" data-pl="COD" class="pcod ${S.plan==='COD'?'on':''}"><b>${esc(fdL('Cash on delivery','كاش عند الاستلام'))}</b><small>${esc(free?fdL('Free delivery on 2+ pieces · Email confirmation required','توصيل مجاني لقطعتين أو أكتر · لازم تأكيد بالإيميل'):fdL('+'+(q?money(zfee,c.currency):'EGP 90')+' delivery · Email confirmation required','+'+(q?money(zfee,c.currency):'90 جنيه')+' توصيل · لازم تأكيد بالإيميل'))}</small></button>`:''}</div>`;
- const px0=$('#coPlanX');if(px0){px0.innerHTML=`<div class="stepl">${esc(fdL('3 · Payment','٣ · طريقة الدفع'))}</div>`+tg+(on&&S.plan!=='COD'?pmHTML():'');px0.querySelectorAll('[data-pl]').forEach(x=>x.onclick=()=>{S.plan=x.dataset.pl;topSum();try{summary()}catch(_){}})}try{coTrust()}catch(_){}}
+ const px0=$('#coPlanX');if(px0){px0.innerHTML=`<div class="stepl">${esc(fdL('3 · Payment','٣ · طريقة الدفع'))}</div>`+tg+(on&&S.plan!=='COD'?pmHTML():'');px0.querySelectorAll('[data-pl]').forEach(x=>x.onclick=()=>{S.plan=x.dataset.pl;try{window.gtag&&gtag('event','select_payment_option',{payment_type:S.plan==='COD'?'cod':'online',value:(S.cart&&S.cart.subtotal)||0,currency:'EGP'})}catch(_){}topSum();try{summary()}catch(_){}})}try{coTrust()}catch(_){}}
 $('#coNext').onclick=()=>{const n=$('#coName').value.trim(),ph=normPhone($('#coPhone').value);if(!n||!/^01\d{9}$/.test(ph)){$('#coErr1').textContent=fdL('Enter your name and WhatsApp number (01XXXXXXXXX).','اكتب اسمك ورقم الواتساب (01XXXXXXXXX).');return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('#coEmail').value.trim())){$('#coErr1').textContent=fdL('Enter your email. We send your order confirmation and serial number there.','اكتب إيميلك. هنبعتلك عليه تأكيد الطلب والرقم التسلسلي.');$('#coEmail').focus();return}
  $('#coPhone').value=ph;leadPush(true);if(!S.leadPx){S.leadPx=1;try{px('Lead',{content_name:'checkout_phone',value:(S.cart&&S.cart.subtotal)||0,currency:cur()})}catch(_){}}coSteps(2);setTimeout(()=>{const e=$('#coS2L');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)};
 function fillAreas(){const g=$('#coGov').value,areas=(S.B.deliveryZones||[]).filter(z=>z.governorate===g&&z.area!=='*').map(z=>z.area);$('#areaList').innerHTML=areas.map(a=>`<option value="${esc(a)}">`).join('')}
@@ -1233,5 +1233,36 @@ function cpTrack(r){const id='4070491463245114',ev=r.orderNumber,ids=[...new Set
 /* UTM: keep the ad source with the order */
 (function(){try{const q=new URLSearchParams(location.search),u=['utm_source','utm_medium','utm_campaign','utm_content'].map(k=>q.get(k)?k+'='+q.get(k):'').filter(Boolean).join('&');if(u)localStorage.setItem('tmp_utm',u)}catch(_){}})();
 </script>
+<style id="pv2">
+.ivp-why{font-size:13.5px;line-height:1.55;margin:2px 0 8px;color:var(--text)}
+.ivp-eta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.ivp-rq{margin:0 0 14px;padding:10px 12px;border-inline-start:3px solid var(--accent);background:var(--panel);font-size:13.5px;line-height:1.5}
+.ivp-rq b{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:4px}
+.ivp-rq .st{color:var(--accent);letter-spacing:1px;font-size:12px}
+.ivp-vs{display:flex;gap:12px;align-items:center;margin:12px 0 0;padding:10px;background:#14100d;color:#f1e7d7}
+.ivp-vs video{height:200px;aspect-ratio:9/16;object-fit:contain;background:#000;flex:none;display:block}
+.ivp-vs p{margin:0;font-size:13px;line-height:1.5}.ivp-vs p b{display:block;font-size:15px;font-weight:500;margin-bottom:4px}
+.ivp-vs.m{display:none}.ivp-vw{position:relative;flex:none;display:block}.ivp-snd{position:absolute;bottom:8px;inset-inline-start:6px;display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.62);color:#fff;border:0;border-radius:999px;padding:5px 9px 5px 7px;font:500 11px Inter,Cairo,sans-serif;cursor:pointer}.ivp-snd svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ivp-snd .w{display:none}.ivp-snd.on .w{display:inline}.ivp-snd.on .x{display:none}
+@media(max-width:700px){.ivp-g .ivp-vs{display:none}.ivp-vs.m{display:flex;margin:0 0 14px}.ivp-vs video{height:150px}}
+</style>
+<script>(function(){
+const KW=/quality|photo|picture|same|exactly|fabric|خام|جود|الصور|الصورة|زي|نفس|القماش/i;
+const _pv=VIEWS.product;VIEWS.product=r=>{const v=_pv(r);if(!v||!v.after)return v;const af=v.after;v.after=()=>{af();try{const p=prod(r.id),k=v2kind(p);if(!['hoodie','crew'].includes(k))return;
+ const pr=$('.ivp-price');if(!pr)return;
+ const why=document.createElement('div');why.className='ivp-why';why.textContent=ivL('100% Melton cotton, 380 g/m² · fleece inside · made to order in Cairo · only 200 of each design','قطن ميلتون ١٠٠٪ وزن ٣٨٠ جم · بطانة فليس · بيتعمل مخصوص ليك في القاهرة · ٢٠٠ بس من كل تصميم');
+ const sh=$('.ivp-ship');if(sh)sh.textContent=ivL('Pay online, free delivery · delivered within 8 working days','ادفع أونلاين والتوصيل مجاني · بيوصلك خلال ٨ أيام عمل');
+ pr.after(why);
+ const keys=$('.ivp-keys');if(keys)keys.remove();
+ const BR=/nike|adidas|zara|h&m|puma|shein|defacto|lc ?waikiki|نايك|نايكي|اديداس|أديداس|زارا|شي ان/i;const rs=rvFor(p).filter(x=>x.text&&x.text.length<=150&&x.rating>=4&&!BR.test(x.text));rs.sort((a,b)=>(KW.test(b.text)-KW.test(a.text))||((b.ts||0)-(a.ts||0)));const rv=rs[0];
+ const f=k==='crew'?'tarek':'carolina',n=k==='crew'?ivL('Tarek','طارق'):ivL('Carolina','كارولينا');
+ const strip=cls=>`<div class="ivp-vs ${cls}"><span class="ivp-vw"><video autoplay muted loop playsinline preload="metadata" poster="./assets/ivory/amb/${f}.webp"><source src="./assets/ivory/amb/${f}.mp4" type="video/mp4"></video><button type="button" class="ivp-snd" aria-label="${esc(ivL('Tap for sound','اضغط للصوت'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="x" d="M16 9l5 6M21 9l-5 6"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>${esc(ivL('Tap for sound','اضغط للصوت'))}</span></button></span><p><b>${esc(ivL('The real piece, worn','القطعة الحقيقية وهي متلبسة'))}</b>${esc(k==='crew'?ivL('Tarek wears size L · ambassador, piece received as a gift','طارق لابس مقاس L · سفير، القطعة وصلته هدية'):ivL('Carolina wears size L · ambassador, piece received as a gift','كارولينا لابسة مقاس L · سفيرة، القطعة وصلتها هدية'))}</p></div>`;
+ const after=$('.ivp-ship')||why;
+ if(rv){const q=document.createElement('div');q.className='ivp-rq';q.innerHTML=`<span class="st">${'★'.repeat(Math.round(rv.rating))}</span> <span dir="auto">“${esc(rv.text)}”</span><b>${esc(rv.name||'')}${rv.date?' · '+esc(rv.date):''}</b>`;after.after(q);q.after(document.createRange().createContextualFragment(strip('m')))}
+ else after.after(document.createRange().createContextualFragment(strip('m')));
+ const main=$('#ivpMain');if(main)main.after(document.createRange().createContextualFragment(strip('')));
+ document.querySelectorAll('.ivp-vs video').forEach(x=>{x.muted=true;x.play&&x.play().catch(()=>{})});
+ document.querySelectorAll('.ivp-snd').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.parentElement.querySelector('video');const on=v.muted;document.querySelectorAll('.ivp-vs video').forEach(o=>{if(o!==v){o.muted=true}});v.muted=!on;if(on){v.currentTime=0;v.play&&v.play().catch(()=>{})}b.classList.toggle('on',on);b.querySelector('span').textContent=on?ivL('Mute','كتم الصوت'):ivL('Tap for sound','اضغط للصوت')});
+}catch(e){console.error(e)}};return v};
+})();</script>
 </body>
 </html>
