@@ -344,3 +344,5 @@ html[data-theme=ivory] .marquee,html[data-theme=ivory] .ticker{display:none!impo
 .iv-founder svg{width:28px;height:28px;fill:none;stroke:#c9a07a;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .iv-founder .iv-btn{display:inline-block}
 @media(max-width:700px){.iv-founder ul{grid-template-columns:1fr 1fr;gap:16px}}
+
+.iv-vids{grid-template-columns:repeat(2,minmax(0,380px))!important}@media(max-width:700px){.iv-vids{grid-template-columns:1fr 1fr!important}}
