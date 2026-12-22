@@ -1308,5 +1308,62 @@ const _pv=VIEWS.product;VIEWS.product=r=>{const v=_pv(r);if(!v||!v.after)return 
  document.querySelectorAll('.ivp-snd').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.parentElement.querySelector('video');const on=v.muted;document.querySelectorAll('.ivp-vs video').forEach(o=>{if(o!==v){o.muted=true}});v.muted=!on;if(on){v.currentTime=0;v.play&&v.play().catch(()=>{})}b.classList.toggle('on',on);b.querySelector('span').textContent=on?ivL('Mute','كتم الصوت'):ivL('Tap for sound','اضغط للصوت')});
 }catch(e){console.error(e)}};return v};
 })();</script>
+<style id="maison2">
+/* type scale */
+.sp-root .iv-hero h1{font-size:clamp(40px,5.4vw,76px)!important;line-height:1.04}
+.sp-root h2{font-size:clamp(30px,3.4vw,48px);line-height:1.1}
+.sp-root .iv-k{font-size:11px;letter-spacing:.18em}
+/* hero 60/40 */
+@media(min-width:901px){.sp-root .iv-hero{grid-template-columns:1.5fr 1fr!important;min-height:min(88vh,780px)}.sp-root .iv-hero>img{height:100%;object-fit:cover}}
+.sp-root .iv-hero .iv-hc{padding:clamp(28px,4vw,64px)}
+.mz-lbl{display:block;font:500 11px Inter,'IBM Plex Sans Arabic',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#C1A16A;margin-bottom:18px}
+.mz-sub{color:#D7B9AA;font-size:15px;line-height:1.6;margin:18px 0 26px;max-width:34ch}
+.mz-cta{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;background:#FAF6EF;color:#351C25!important;font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border-radius:2px;transition:background .25s}
+.mz-cta:hover{background:#F0E7DC}
+.sp-root .iv-hero .iv-rule{background:#C1A16A!important}
+/* designs section */
+.mz-designs{background:#F0E7DC;padding:clamp(36px,6vw,88px) clamp(20px,5vw,72px)}
+.mz-designs .mz-h{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px}
+.mz-designs .mz-h h2{margin:6px 0 0;color:#351C25;font-family:'Playfair Display',serif}
+.mz-designs #ivDc{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,32px);max-width:1100px;margin:0 auto}
+.mz-designs .iv-card{background:#FAF6EF!important;border:1px solid #D8C8BE!important;border-radius:4px!important;box-shadow:none!important;padding:clamp(16px,2.5vw,32px)!important;text-align:center}
+.mz-designs .iv-card img{max-height:min(46vh,420px);width:auto;max-width:100%;margin:10px auto 14px;display:block}
+.mz-designs .iv-card h3{font-family:'Playfair Display',serif;font-size:clamp(20px,2vw,26px);color:#241D1B}
+@media(max-width:700px){.mz-designs #ivDc{grid-template-columns:1fr 1fr;gap:10px}.mz-designs .iv-card{padding:12px!important}.mz-designs .iv-card img{max-height:200px}}
+/* founder story */
+.mz-story{background:#241D1B;color:#F0E7DC;padding:clamp(56px,9vw,128px) clamp(20px,8vw,140px);text-align:center}
+.mz-story blockquote{margin:14px auto 0;max-width:22ch;font-family:'Playfair Display',serif;font-size:clamp(30px,4vw,54px);line-height:1.15;color:#F0E7DC}
+/* founder drop perks text */
+.sp-root .iv-founder svg{stroke:#C1A16A!important}
+/* patch section */
+.sp-root .iv-band h2{color:#241D1B}
+.sp-root .iv-band .iv-k{color:#592C39}
+.sp-root .iv-band div::before{content:"";display:block;width:48px;height:2px;background:#351C25;margin-bottom:18px}
+/* shop heading */
+.mz-shoplbl{display:block;font:500 11px Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#592C39;margin-bottom:8px}
+.sp-root .iv-sh h1{color:#351C25;font-size:clamp(34px,4vw,52px)!important}
+/* header: dark over hero */
+header.mz-dark{background:#351C25!important;border-bottom:1px solid #592C39!important}
+header.mz-dark a,header.mz-dark button,header.mz-dark .logo,header.mz-dark span,header.mz-dark svg{color:#F0E7DC!important;stroke:#F0E7DC}
+header.mz-dark img{filter:invert(1) brightness(1.8)}
+</style>
+<script>(function(){
+const L=(e,a)=>(window.S&&S.lang==='ar')?a:e;
+function home(r){if(r.dataset.mz)return;const hero=r.querySelector('.iv-hero');if(!hero)return;r.dataset.mz=1;
+ const hc=hero.querySelector('.iv-hc'),h1=hc.querySelector('h1'),dc=hc.querySelector('#ivDc');
+ h1.insertAdjacentHTML('beforebegin',`<span class="mz-lbl">TEMPORARY™ · ${L('Drop 01','دروب 01')}</span>`);
+ h1.insertAdjacentHTML('afterend',`<p class="mz-sub">${L('Two designs. 200 of each design. Never restocked.','تصميمين. ٢٠٠ بس من كل تصميم. ومش هيتعملوا تاني.')}</p><a class="mz-cta" href="#/shop">${L('Discover the drop','اكتشف الدروب')}</a>`);
+ const ds=document.createElement('section');ds.className='mz-designs';ds.innerHTML=`<div class="mz-h"><div><span class="iv-k">${L('Drop 01 · Two designs','دروب 01 · تصميمين')}</span><h2>${L('Choose your design.','اختار تصميمك.')}</h2></div></div>`;ds.appendChild(dc);hero.after(ds);
+ const tr=r.querySelector('.iv-trust');if(tr){const t=[L('Pay online · Free delivery','ادفع أونلاين · التوصيل مجاني'),L('Delivered within up to 8 working days','بيوصلك خلال ٨ أيام عمل كحد أقصى'),L('Exchange for defective or incorrect items','استبدال للقطع المعيبة أو الغلط')];tr.querySelectorAll('span').forEach((x,i)=>{if(t[i])x.textContent=t[i]});ds.after(tr)}
+ const wn=r.querySelector('.iv-worn');if(wn&&tr)tr.after(wn);
+ const band=r.querySelector('.iv-band');if(band){const h=band.querySelector('h2');if(h)h.textContent=L('A small mark. A lasting identity.','علامة صغيرة. وهوية بتفضل.')}
+ const fd=r.querySelector('.iv-founder');if(fd){fd.querySelectorAll('li span').forEach(x=>{if(/next drop|الدروب الجاية/i.test(x.textContent))x.textContent=L('Only 200 of each design, never restocked','٢٠٠ بس من كل تصميم، ومش هيتعملوا تاني')});
+  const st=document.createElement('section');st.className='mz-story';st.innerHTML=`<span class="mz-lbl">${L('The philosophy','الفكرة')}</span><blockquote>${L("Some things are not meant to last forever. That's what makes them matter.",'فيه حاجات مش معمولة تعيش للأبد. وده اللي بيخليها تفرق.')}</blockquote>`;fd.before(st)}
+}
+function shop(r){const sh=r.querySelector('.iv-sh');if(!sh||sh.dataset.mz)return;sh.dataset.mz=1;const h=sh.querySelector('h1');h.insertAdjacentHTML('beforebegin',`<span class="mz-shoplbl">${L('Drop 01 · The archive','دروب 01 · الأرشيف')}</span>`);h.textContent=L('The collection.','الكولكشن.')}
+function run(){try{const r=document.querySelector('.sp-root');if(!r)return;if(r.querySelector('.iv-hero'))home(r);shop(r)}catch(e){console.error(e)}hdr()}
+function hdr(){const h=document.querySelector('header');if(!h)return;const hero=document.querySelector('.sp-root .iv-hero');const dark=!!hero&&hero.getBoundingClientRect().bottom>70;h.classList.toggle('mz-dark',dark)}
+new MutationObserver(()=>run()).observe(document.documentElement,{childList:true,subtree:true});addEventListener('scroll',hdr,{passive:true});addEventListener('hashchange',()=>setTimeout(run,50));
+})();</script>
 </body>
 </html>
