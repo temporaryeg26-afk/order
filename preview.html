@@ -393,51 +393,7 @@ html[data-theme=ivory] .offer{color:var(--text);border-color:var(--accent);backg
 .igfab{display:none}@media(max-width:760px){.igfab{display:flex;position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;background:var(--text);color:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.25)}.igfab svg{width:22px;height:22px}html[dir=rtl] .igfab{right:auto;left:14px}body.lock .igfab{display:none}}
 </style>
 <meta property="og:type" content="website"><meta property="og:site_name" content="TEMPORARY™"><meta property="og:title" content="TEMPORARY™ — Limited streetwear from Cairo"><meta property="og:description" content="Limited pieces. No restocks. Everything is temporary."><meta property="og:url" content="https://temporaryeg26-afk.github.io/order/"><meta property="og:image" content="https://temporaryeg26-afk.github.io/order/assets/og-share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a0a08">
-<link rel="preload" as="image" href="assets/ivory/hero-01-home-couple-green-white-hoodies.webp" fetchpriority="high"><style id="maison">
-html[data-theme="ivory"]{--bg:#F0E7DC;--bg2:#E9DED1;--panel:#FAF6EF;--panel2:#F3ECE2;--line:#D8C8BE;--text:#241D1B;--muted:#6F625D;--accent:#351C25;--ink:#FAF6EF}
-.sp-ivory{--iv-bg:#F0E7DC;--iv-ink:#241D1B;--iv-terra:#351C25;--iv-forest:#592C39;--iv-gold:#C1A16A;--iv-card:#FAF6EF;--iv-stone:#D8D0C5;--iv-line:#D8C8BE}
-/* buttons */
-.iv-btn,.ivp-cta,.btn.primary,#placeOrder,#toCheckout,.sp-btn{background:#351C25!important;color:#FAF6EF!important;border-color:#351C25!important;border-radius:2px!important;transition:background .25s}
-.iv-btn:hover,.ivp-cta:hover,#placeOrder:hover,#toCheckout:hover{background:#592C39!important}
-/* dark editorial sections */
-.sp-root .iv-hero{background:#351C25!important;color:#F0E7DC}
-.sp-root .iv-hero h1,.sp-root .iv-hero h1 em,.sp-root .iv-hero p{color:#F0E7DC!important}
-.sp-root .iv-hero h1 em{color:#C1A16A!important}
-.sp-root .iv-story{background:#351C25!important;color:#F0E7DC}
-.sp-root .iv-story.rev{background:#592C39!important}
-.sp-root .iv-story h2,.sp-root .iv-story p{color:#F0E7DC!important}
-.sp-root .iv-story .iv-k,.sp-root .iv-hero .iv-k{color:#C1A16A!important}
-.sp-root .iv-story .iv-btn{background:#FAF6EF!important;color:#351C25!important;border-color:#FAF6EF!important}
-.sp-root .iv-story .iv-btn:hover{background:#F0E7DC!important}
-.sp-root .iv-story figcaption{color:#D8C8BE!important}
-.sp-root .iv-founder{background:#351C25!important}
-.sp-root .iv-founder .iv-btn{background:#FAF6EF!important;color:#351C25!important;border-color:#FAF6EF!important}.sp-root .iv-founder li{color:#D7B9AA!important}.sp-root .iv-story figcaption,.sp-root .iv-hero small{color:#D7B9AA!important}
-.sp-root .iv-band{background:#F0E7DC!important}
-.sp-root .iv-trust{background:#FAF6EF!important}
-.sp-root .iv-about,.museum-wall{background:#D8D0C5!important}
-.museum-wall *{color:#241D1B}
-.sp-root .iv-k{color:#592C39}
-#ivpRv .rvq,.rv-card,.ivp-rq,.rvq{border-color:#B58B78!important}.rv-st,.ivp-rq .st,.rvb .rv-st i{color:#351C25!important}.ivp-rq{border-inline-start-color:#B58B78!important}
-footer{background:#241D1B!important;color:#F0E7DC!important;border-top:0!important}
-footer a,footer p,footer span,footer h4,footer small,footer div{color:#F0E7DC!important}
-footer a:hover{color:#C1A16A!important}
-/* product page */
-.ivp-d h1{color:#351C25}
-.ivp-price{color:#241D1B}
-.ivp-ds button.on,.ivp-ds .on,.ivp-ps .on,.ivp-cs .on,[aria-pressed="true"]{border-color:#351C25!important}
-.ivp-ps button.on{background:#351C25!important;color:#FAF6EF!important}
-.ivp-rq{border-inline-start-color:#592C39!important}
-.ivp-vs{background:#351C25!important}
-.pt2 button[data-pl=FULL].on{border-color:#351C25!important}
-.pt2 .pbest{background:#C1A16A!important;color:#241D1B!important}
-.ptog button.on{background:#FAF6EF!important;border-color:#351C25!important}
-/* checkout header */
-#mCheckout .mtop{background:#351C25!important;color:#F0E7DC!important}
-#mCheckout .mtop *{color:#F0E7DC!important}
-#mSuccess h2,#mSuccess .mc h2{color:#351C25}
-:focus-visible{outline:2px solid #592C39;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style></head>
+<link rel="preload" as="image" href="assets/ivory/hero-01-home-couple-green-white-hoodies.webp" fetchpriority="high"></head>
 <body>
 <iframe id="bridge" title="secure bridge" style="position:absolute;width:1px;height:1px;opacity:0;border:0;pointer-events:none"></iframe>
 
@@ -1365,5 +1321,49 @@ function run(){try{const r=document.querySelector('.sp-root');if(!r)return;if(r.
 function hdr(){const h=document.querySelector('header');if(!h)return;const hero=document.querySelector('.sp-root .iv-hero');const dark=!!hero&&hero.getBoundingClientRect().bottom>70;h.classList.toggle('mz-dark',dark)}
 new MutationObserver(()=>run()).observe(document.documentElement,{childList:true,subtree:true});addEventListener('scroll',hdr,{passive:true});addEventListener('hashchange',()=>setTimeout(run,50));
 })();</script>
-</body>
+<style id="maison">
+html[data-theme="ivory"],html[data-theme="ivory"] body{--bg:#F0E7DC;--bg2:#E9DED1;--panel:#FAF6EF;--panel2:#F3ECE2;--line:#D8C8BE;--text:#241D1B;--muted:#6F625D;--accent:#351C25;--ink:#FAF6EF}
+html body .sp-ivory{--iv-bg:#F0E7DC;--iv-ink:#241D1B;--iv-terra:#351C25;--iv-forest:#592C39;--iv-gold:#C1A16A;--iv-card:#FAF6EF;--iv-stone:#D8D0C5;--iv-line:#D8C8BE}
+/* buttons */
+.iv-btn,.ivp-cta,.btn.primary,#placeOrder,#toCheckout,.sp-btn{background:#351C25!important;color:#FAF6EF!important;border-color:#351C25!important;border-radius:2px!important;transition:background .25s}
+.iv-btn:hover,.ivp-cta:hover,#placeOrder:hover,#toCheckout:hover{background:#592C39!important}
+/* dark editorial sections */
+.sp-root .iv-hero{background:#351C25!important;color:#F0E7DC}
+.sp-root .iv-hero h1,.sp-root .iv-hero h1 em,.sp-root .iv-hero p{color:#F0E7DC!important}
+.sp-root .iv-hero h1 em{color:#C1A16A!important}
+.sp-root .iv-story{background:#351C25!important;color:#F0E7DC}
+.sp-root .iv-story.rev{background:#592C39!important}
+.sp-root .iv-story h2,.sp-root .iv-story p{color:#F0E7DC!important}
+.sp-root .iv-story .iv-k,.sp-root .iv-hero .iv-k{color:#C1A16A!important}
+.sp-root .iv-story .iv-btn{background:#FAF6EF!important;color:#351C25!important;border-color:#FAF6EF!important}
+.sp-root .iv-story .iv-btn:hover{background:#F0E7DC!important}
+.sp-root .iv-story figcaption{color:#D8C8BE!important}
+.sp-root .iv-founder{background:#351C25!important}
+.sp-root .iv-founder .iv-btn{background:#FAF6EF!important;color:#351C25!important;border-color:#FAF6EF!important}.sp-root .iv-founder li{color:#D7B9AA!important}.sp-root .iv-story figcaption,.sp-root .iv-hero small{color:#D7B9AA!important}
+.sp-root .iv-band{background:#F0E7DC!important}
+.sp-root .iv-trust{background:#FAF6EF!important}
+.sp-root .iv-about,.museum-wall{background:#D8D0C5!important}
+.museum-wall *{color:#241D1B}
+.sp-root .iv-k{color:#592C39}
+#ivpRv .rvq,.rv-card,.ivp-rq,.rvq{border-color:#B58B78!important}.rv-st,.ivp-rq .st,.rvb .rv-st i{color:#351C25!important}.ivp-rq{border-inline-start-color:#B58B78!important}
+footer{background:#241D1B!important;color:#F0E7DC!important;border-top:0!important}
+footer a,footer p,footer span,footer h4,footer small,footer div{color:#F0E7DC!important}
+footer a:hover{color:#C1A16A!important}
+/* product page */
+.ivp-d h1{color:#351C25}
+.ivp-price{color:#241D1B}
+.ivp-ds button.on,.ivp-ds .on,.ivp-ps .on,.ivp-cs .on,[aria-pressed="true"]{border-color:#351C25!important}
+.ivp-ps button.on{background:#351C25!important;color:#FAF6EF!important}
+.ivp-rq{border-inline-start-color:#592C39!important}
+.ivp-vs{background:#351C25!important}
+.pt2 button[data-pl=FULL].on{border-color:#351C25!important}
+.pt2 .pbest{background:#C1A16A!important;color:#241D1B!important}
+.ptog button.on{background:#FAF6EF!important;border-color:#351C25!important}
+/* checkout header */
+#mCheckout .mtop{background:#351C25!important;color:#F0E7DC!important}
+#mCheckout .mtop *{color:#F0E7DC!important}
+#mSuccess h2,#mSuccess .mc h2{color:#351C25}
+:focus-visible{outline:2px solid #592C39;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style><div style="position:fixed;bottom:10px;left:10px;z-index:99999;background:#C1A16A;color:#241D1B;font:600 11px Inter,sans-serif;letter-spacing:.1em;padding:6px 10px;border-radius:2px;pointer-events:none">PREVIEW · BURGUNDY MAISON</div></body>
 </html>
