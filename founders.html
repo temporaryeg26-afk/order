@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0809">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Founders Club">
+<title>TEMPORARY™ Founders Club</title>
+<link rel="manifest" href="founders.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#D4B06A;--g2:#F3DDA4;--gd:#8C6B33;--b:#5A1F2C;--b2:#2A0D14;--bk:#0B0809;--c:#F1E8DD;--m:#9C8A82;--ln:#2a1b18}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#0b0809;color:var(--c);font-family:Inter,Cairo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#3a1019 0%,#120a0c 45%,#070506 100%) fixed}
+[dir=rtl] body,[dir=rtl] input,[dir=rtl] button{font-family:Cairo,Inter,sans-serif}
+.pf{font-family:'Playfair Display',Georgia,serif;font-weight:400}
+.gold{background:linear-gradient(180deg,var(--g2),var(--g) 55%,var(--gd));-webkit-background-clip:text;background-clip:text;color:transparent}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 20px 12px}
+.brand{font-size:11px;letter-spacing:.32em;color:var(--g)}
+.chip{font-size:12px;border:1px solid #3a2a24;border-radius:20px;padding:6px 12px;color:var(--m);background:transparent;cursor:pointer}
+.bd{padding:0 16px}
+.card{background:linear-gradient(160deg,rgba(90,31,44,.55),rgba(42,13,20,.78));border:1px solid rgba(212,176,106,.22);border-radius:22px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 90% 0%,rgba(212,176,106,.16),transparent 55%);pointer-events:none}
+.ck{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--m)}
+[dir=rtl] .ck{letter-spacing:0;font-size:12px}
+.big{direction:ltr;unicode-bidi:isolate;font-family:'Playfair Display',serif;font-size:46px;line-height:1.1;margin:6px 0 2px}
+.big small{font-family:Inter;font-size:15px;color:var(--g);margin-inline-end:6px;letter-spacing:.1em}
+.stat{display:flex;gap:6px;margin-top:12px}
+.stat div{flex:1;background:rgba(0,0,0,.35);border-radius:12px;padding:9px 10px;font-size:10px;color:var(--m)}
+.stat b{display:block;font-size:15px;color:var(--c);margin-top:3px;font-weight:600}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tile{background:#140b0d;border:1px solid var(--ln);border-radius:16px;padding:12px}
+.tile b{display:block;font-family:'Playfair Display',serif;font-size:22px;margin-top:4px;font-weight:400}
+.prog{height:10px;border-radius:10px;background:#21130f;overflow:hidden;margin:12px 0 8px;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.prog i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--gd),var(--g),var(--g2));box-shadow:0 0 14px rgba(243,221,164,.6);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.pt{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--m)}.pt b{color:var(--c)}
+.link{display:flex;gap:8px;align-items:center;background:#0f0809;border:1px dashed rgba(212,176,106,.45);border-radius:14px;padding:11px 12px;font-size:12px;margin-top:10px;direction:ltr}
+.link span{flex:1;color:var(--m);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.link b{color:var(--g);font-weight:700;letter-spacing:.08em}
+.btns{display:flex;gap:8px;margin-top:8px}
+.bt{flex:1;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;border:0;cursor:pointer;font-family:inherit;text-decoration:none}
+.bg{background:linear-gradient(180deg,var(--g2),var(--g) 60%,#b48f4c);color:#1b0e07;box-shadow:0 6px 20px rgba(212,176,106,.28)}
+.bw{background:#1aa35b;color:#fff}.bo{background:transparent;border:1px solid #4a3328;color:var(--c)}
+.bt:active{transform:scale(.98)}
+.hello{display:flex;gap:14px;align-items:center;margin:4px 0 16px}
+.av{width:54px;height:54px;border-radius:50%;background:conic-gradient(from 200deg,var(--g2),var(--gd),var(--g2),var(--gd),var(--g2));padding:2px;flex:none}
+.av div{width:100%;height:100%;border-radius:50%;background:#1d0f12;display:grid;place-items:center;font-family:'Playfair Display',serif;font-size:22px;color:var(--g)}
+.hello h2{font-family:'Playfair Display',serif;font-weight:400;font-size:24px}
+[dir=rtl] .hello h2{font-family:Cairo}
+.rank{display:inline-flex;gap:6px;align-items:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#1a0d06;background:linear-gradient(90deg,var(--g2),var(--g));padding:3px 10px;border-radius:20px;font-weight:700;margin-top:4px}
+.warn{background:rgba(212,176,106,.1);border:1px solid rgba(212,176,106,.35);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:12px;color:#ead9bd}
+.nav{position:fixed;bottom:0;left:0;right:0;height:calc(72px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--ln);background:rgba(10,6,7,.96);backdrop-filter:blur(10px);display:flex;justify-content:center;z-index:20}
+.nav div{flex:1;max-width:160px;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--m);text-transform:uppercase;padding-top:12px;cursor:pointer}
+[dir=rtl] .nav div{letter-spacing:0;font-size:12px}
+.nav .on{color:var(--g)}.nav i{display:block;font-style:normal;font-size:20px;margin-bottom:3px}
+.lv{display:flex;gap:6px;margin:4px 0 14px}
+.lv div{flex:1;text-align:center;padding:10px 4px;border-radius:14px;background:#140b0d;border:1px solid var(--ln);font-size:10px;color:var(--m);letter-spacing:.1em;cursor:pointer}
+.lv div.on{border-color:var(--g);background:linear-gradient(180deg,rgba(212,176,106,.15),rgba(212,176,106,.03))}
+.lv b{display:block;font-family:'Playfair Display',serif;font-size:24px;color:var(--c);font-weight:400}
+.rk{display:flex;align-items:center;margin:14px 0 6px}
+.rk span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:#1b1012;border:1px solid #3a2722;flex:none;color:var(--m)}
+.rk span.d{background:linear-gradient(180deg,var(--g2),var(--gd));color:#1b0e07;border:0}
+.rk span.n{border:2px solid var(--g);box-shadow:0 0 16px rgba(212,176,106,.6);color:var(--g);animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 28px rgba(243,221,164,.9)}}
+.rk i{flex:1;height:2px;background:#3a2722}.rk i.d{background:var(--g)}
+.rkl{display:flex;justify-content:space-between;font-size:8.5px;letter-spacing:.06em;color:var(--m);text-transform:uppercase}
+.mem{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #22161a}
+.ma{width:38px;height:38px;border-radius:50%;background:#2a1418;display:grid;place-items:center;font-family:'Playfair Display',serif;color:var(--g);font-size:16px;flex:none;border:1px solid #4a2a2c}
+.mem .nm{flex:1;font-size:14px;min-width:0}.mem .nm span{display:block;font-size:11px;color:var(--m);margin-top:2px}
+.pcs{text-align:end;font-family:'Playfair Display',serif;font-size:20px}.pcs span{display:block;font-family:Inter;font-size:10px;color:var(--m)}
+.flt{display:flex;gap:6px;margin-bottom:12px}
+.flt div{font-size:12px;padding:7px 13px;border-radius:20px;border:1px solid #33221e;color:var(--m);cursor:pointer}
+.flt .on{background:var(--g);color:#1b0e07;border-color:var(--g);font-weight:700}
+.sale{background:#120a0c;border:1px solid var(--ln);border-radius:16px;padding:12px 14px;margin-bottom:9px;display:flex;gap:12px;align-items:center}
+.sale .ic{width:42px;height:42px;border-radius:12px;background:#1d1013;display:grid;place-items:center;font-size:18px;flex:none}
+.sale .i{flex:1;font-size:13px;min-width:0}.sale .i span{display:block;font-size:11px;color:var(--m);margin-top:3px}
+.sale .a{direction:ltr;text-align:end;font-family:'Playfair Display',serif;font-size:19px;white-space:nowrap}
+.tag{display:inline-block;font-family:Inter;font-size:10px;letter-spacing:.04em;padding:3px 8px;border-radius:20px;margin-top:5px;font-weight:600}
+[dir=rtl] .tag{font-family:Cairo}
+.t-p{background:rgba(212,176,106,.12);color:var(--g)}.t-c{background:rgba(60,170,110,.15);color:#6fd39a}.t-x{background:rgba(200,80,80,.15);color:#e48b8b}.t-pd{background:rgba(243,221,164,.9);color:#1b0e07}
+.badges{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 26px}
+.bdg{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#140b0d;border:1px solid var(--ln);position:relative}
+.bdg.on{background:radial-gradient(circle,rgba(212,176,106,.25),#140b0d 70%);border-color:var(--g)}
+.bdg.off{opacity:.3;filter:grayscale(1)}
+.bdg small{position:absolute;bottom:-17px;font-size:9px;color:var(--m);white-space:nowrap}
+.empty{text-align:center;color:var(--m);font-size:13px;padding:26px 10px;line-height:1.6}
+/* auth */
+.auth{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 24px;max-width:420px;margin:0 auto}
+.auth h1{font-size:44px;font-style:italic;text-align:center;margin:12px 0 6px}
+.auth p.sub{text-align:center;color:var(--m);font-size:14px;margin-bottom:28px;line-height:1.6}
+.fld{margin-bottom:12px}.fld label{display:block;font-size:11px;letter-spacing:.14em;color:var(--m);text-transform:uppercase;margin-bottom:6px}
+[dir=rtl] .fld label{letter-spacing:0;font-size:13px}
+.in{width:100%;height:52px;border-radius:14px;border:1px solid #3a2a24;background:#120a0c;color:var(--c);padding:0 16px;font-size:16px;font-family:inherit;outline:none}
+.in:focus{border-color:var(--g)}
+.auth .bt{flex:none;width:100%}
+.lnk{background:none;border:0;color:var(--g);font-size:13px;margin-top:16px;cursor:pointer;font-family:inherit;width:100%}
+.err{color:#e48b8b;font-size:13px;min-height:20px;text-align:center;margin:6px 0}
+/* popup */
+.ov{position:fixed;inset:0;background:rgba(5,2,3,.75);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:20px;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.pop{width:100%;max-width:330px;border-radius:28px;padding:30px 24px 22px;text-align:center;background:radial-gradient(circle at 50% 0%,#6b2434 0%,#2a0d14 60%,#160709 100%);border:1px solid rgba(243,221,164,.5);box-shadow:0 0 60px rgba(212,176,106,.35),0 30px 60px rgba(0,0,0,.7);position:relative;animation:popin .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes popin{from{transform:scale(.6);opacity:0}}
+.coin{width:96px;height:96px;margin:-78px auto 14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#e7c47b 35%,#a67c37 75%,#6e4e1f);box-shadow:0 0 50px rgba(243,221,164,.8),inset 0 -6px 12px rgba(0,0,0,.35);display:grid;place-items:center;font-size:40px;border:3px solid #f6e2ad;animation:spin 1.2s ease-out}
+@keyframes spin{from{transform:rotateY(720deg) scale(.4)}}
+.pop h3{font-family:'Playfair Display',serif;font-weight:400;font-size:28px;margin:8px 0 4px}
+[dir=rtl] .pop h3{font-family:Cairo;font-weight:700}
+.pop .amt{font-family:'Playfair Display',serif;font-size:50px;margin:6px 0}
+.pop p{font-size:14px;color:#e0cabd;line-height:1.6;margin-bottom:18px}
+.cf{position:fixed;width:8px;height:14px;border-radius:2px;top:-20px;z-index:60;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(5,2,3,.7);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:#140a0d;border-top:1px solid rgba(212,176,106,.35);border-radius:26px 26px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.sheet h3{font-family:'Playfair Display',serif;font-weight:400;font-size:26px;margin-bottom:14px}
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg button{flex:1;height:46px;border-radius:12px;border:1px solid #3a2a24;background:#120a0c;color:var(--m);font-family:inherit;font-size:14px;cursor:pointer}.seg button.on{border-color:var(--g);color:var(--g);background:rgba(212,176,106,.08)}
+details{border-bottom:1px solid var(--ln);padding:14px 0}summary{cursor:pointer;font-size:14px;list-style:none;display:flex;justify-content:space-between}summary:after{content:"+";color:var(--g)}details[open] summary:after{content:"–"}
+details p{font-size:13px;color:var(--m);line-height:1.7;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--g);color:#1b0e07;font-weight:700;font-size:13px;padding:10px 18px;border-radius:30px;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #3a2a24;border-top-color:var(--g);animation:r 1s linear infinite;margin:40vh auto}
+@keyframes r{to{transform:rotate(360deg)}}
+.shout{display:flex;gap:10px;align-items:center;background:#120a0c;border:1px solid rgba(212,176,106,.25);border-radius:14px;padding:10px 12px;font-size:12.5px;margin-bottom:12px;color:#ead9bd}
+</style>
+</head>
+<body>
+<div id="root"><div class="spin"></div></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbx5InYO32kfhcCo34Me8AfCK3mZhaSsJABXL0dElh_kZT-dZKICpMxhXSUmWL9jsAiK/exec';
+const K={tok:'fc_token',dev:'fc_device',lang:'fc_lang',seen:'fc_seen'};
+const $=s=>document.querySelector(s), root=$('#root');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}},del:k=>{try{localStorage.removeItem(k)}catch(_){}}};
+let dev=ls.get(K.dev); if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());ls.set(K.dev,dev)}
+let L=ls.get(K.lang)||((navigator.language||'').startsWith('ar')?'ar':'en'), D=null, TAB='home', TEAMLV=1, SALEF='all', CH=null;
+const T={
+en:{brand:'FOUNDERS CLUB',signin:'Sign in',phone:'Phone number',password:'Password',forgot:'Forgot password?',welcome:'Founders Club',sub:'Sign in with the phone number and password TEMPORARY™ sent you.',
+code:'Enter the code',codeSub:'For your security, we sent a 6-digit code to',verify:'Verify',newpw:'Set your password',newpwSub:'Choose your own password. At least 8 characters with letters and numbers.',save:'Save',cur:'Current password',
+reset:'Reset password',resetSub:'Enter your phone number. We will email you a code.',send:'Send code',back:'Back to sign in',newpass:'New password',
+hello:'Ahlan',thisDrop:'This drop',pending:'Pending',confirmed:'Confirmed',paid:'Paid',mySales:'My sales',lv:'Team · L',road:'Road to the higher rate',pieces:'pieces',more:'more',perHoodie:'/hoodie',
+copy:'COPY LINK',wa:'WHATSAPP',copied:'Link copied ✓',home:'Home',team:'Team',sales:'Sales',yourRank:'Your rank',people:'people in your team',to:'to',legendDone:'You reached the top. Legend.',level:'LEVEL',
+joined:'Joined',noTeam:'No one in this level yet. Share your link — when people you bring in become Founders, they appear here.',noSales:'No sales yet. Share your link and your first sale shows up here.',
+all:'All',mine:'Mine',teamF:'Team',nextPayout:'Next payout',thursday:'Thursday',to2:'To',noWallet:'Add your wallet to get paid',badges:'Badges',
+st:{PENDING:'⏳ Waiting for delivery',WAITING:'⏳ Confirms in {d} days',READY:'🔎 Being reviewed',APPROVED:'✓ Confirmed',IN_PAYOUT:'💸 In this Thursday’s payout',PAID:'✓ Paid',CANCELLED:'Returned / cancelled'},
+role:{SELLER:'Your link',L1:'Team L1',L2:'Team L2',L3:'Team L3',ADJ:'Team pay bracket'},
+inactiveLink:'Your link is not active yet. It activates once you own a TEMPORARY™ piece. Sales through your link are tracked, and confirmed once it is active.',
+activeTeam:'Make 1 sale or 1 purchase this drop to unlock your team money.',
+settings:'Settings',wallet:'Payout wallet',walletNum:'Wallet number / InstaPay address',walletName:'Name on the wallet',lang:'Language',logout:'Sign out',faq:'How it works',changePw:'Change password',
+shareMsg:'Limited drop: 200 of each design, never restocked. Order through my link 👇',
+pop:{sale:'Cha-ching! 🔥',saleP:'New money since your last visit. It confirms 14 days after delivery.',keep:'KEEP GOING →',tier:'Higher rate unlocked! 💎',tierP:'You passed {n} pieces. Every piece now pays the higher rate.',near:'So close 🔥',nearP:'Just {n} more pieces to the higher rate. Push!',
+rank:'New rank: {r} ♛',rankP:'Your team keeps growing. Next stop: {n}.',pay:'Thursday is payday 💸',payP:'{a} is confirmed and goes out in the next payout.',paidT:'Payday! 💸',paidP:'{a} was sent to your wallet.',teamT:'Your team is moving 💸',teamP:'Your team made {a} for you this drop.',close:'NICE'},
+faqs:[['How do I earn?','Every order placed through your link pays you per piece. When people you brought in become Founders, their sales pay you too, up to 3 levels.'],['How long does my link count?','For {d} days after someone clicks it, on that phone or browser. If they click someone else’s link after yours, the last link wins.'],['When is a sale confirmed?','14 days after delivery, if nothing is returned. TEMPORARY™ then reviews and approves it.'],['When do I get paid?','Every Thursday, to InstaPay or Vodafone Cash. The minimum is EGP {m}; smaller amounts roll over to the next Thursday. Team money is paid after the drop closes.'],['What is the higher rate?','Your first {t} pieces in a drop pay the normal rate. From piece {t1}, every piece pays the higher rate. It resets every drop.'],['What does my rank mean?','Your rank shows how big your team is: Builder 10+, Leader 30+, Boss 110+, Legend 1,000+.']]},
+ar:{brand:'FOUNDERS CLUB',signin:'تسجيل الدخول',phone:'رقم الموبايل',password:'كلمة السر',forgot:'نسيت كلمة السر؟',welcome:'Founders Club',sub:'ادخل برقم موبايلك وكلمة السر اللي TEMPORARY™ بعتهالك.',
+code:'اكتب الكود',codeSub:'علشان أمانك، بعتنا كود من ٦ أرقام على',verify:'تأكيد',newpw:'اختار كلمة السر',newpwSub:'اختار كلمة سر خاصة بيك، ٨ حروف على الأقل فيها حروف وأرقام.',save:'حفظ',cur:'كلمة السر الحالية',
+reset:'استرجاع كلمة السر',resetSub:'اكتب رقم موبايلك وهنبعتلك كود على الإيميل.',send:'ابعت الكود',back:'رجوع لتسجيل الدخول',newpass:'كلمة السر الجديدة',
+hello:'أهلاً',thisDrop:'الدروب ده',pending:'معلّق',confirmed:'متأكد',paid:'اتقبض',mySales:'مبيعاتي',lv:'الفريق · م',road:'الطريق للسعر الأعلى',pieces:'قطعة',more:'كمان',perHoodie:'/هودي',
+copy:'انسخ اللينك',wa:'واتساب',copied:'اتنسخ ✓',home:'الرئيسية',team:'الفريق',sales:'المبيعات',yourRank:'رتبتك',people:'شخص في فريقك',to:'لـ',legendDone:'وصلت للقمة. Legend.',level:'مستوى',
+joined:'انضم',noTeam:'لسه مفيش حد في المستوى ده. ابعت لينكك، ولما الناس اللي جبتهم يبقوا Founders هيظهروا هنا.',noSales:'لسه مفيش مبيعات. ابعت لينكك وأول مبيعة هتظهر هنا.',
+all:'الكل',mine:'بتاعتي',teamF:'الفريق',nextPayout:'القبض الجاي',thursday:'الخميس',to2:'على',noWallet:'ضيف محفظتك علشان تقبض',badges:'الأوسمة',
+st:{PENDING:'⏳ مستني التسليم',WAITING:'⏳ تتأكد بعد {d} يوم',READY:'🔎 بتتراجع',APPROVED:'✓ متأكدة',IN_PAYOUT:'💸 في قبض الخميس',PAID:'✓ اتقبضت',CANCELLED:'اترجعت / اتلغت'},
+role:{SELLER:'من لينكك',L1:'الفريق م١',L2:'الفريق م٢',L3:'الفريق م٣',ADJ:'شرائح الفريق'},
+inactiveLink:'لينكك لسه مش متفعّل. بيتفعّل لما يكون عندك قطعة من TEMPORARY™. المبيعات من لينكك بتتسجل وبتتأكد بعد ما يتفعّل.',
+activeTeam:'اعمل مبيعة واحدة أو اشتري قطعة في الدروب ده علشان تفتح فلوس فريقك.',
+settings:'الإعدادات',wallet:'محفظة القبض',walletNum:'رقم المحفظة / عنوان InstaPay',walletName:'الاسم على المحفظة',lang:'اللغة',logout:'تسجيل خروج',faq:'إزاي بيشتغل',changePw:'غيّر كلمة السر',
+shareMsg:'دروب محدود: ٢٠٠ بس من كل تصميم ومش هيتعمل تاني. اطلب من اللينك ده 👇',
+pop:{sale:'مبروك! 🔥',saleP:'فلوس جديدة من آخر مرة دخلت. بتتأكد بعد ١٤ يوم من التسليم.',keep:'كمّل →',tier:'فتحت السعر الأعلى! 💎',tierP:'عديت {n} قطعة. كل قطعة دلوقتي بالسعر الأعلى.',near:'قربت جداً 🔥',nearP:'فاضل {n} قطع بس للسعر الأعلى. يلا!',
+rank:'رتبة جديدة: {r} ♛',rankP:'فريقك بيكبر. المحطة الجاية: {n}.',pay:'الخميس يوم القبض 💸',payP:'{a} متأكدين ونازلين في القبض الجاي.',paidT:'قبضت! 💸',paidP:'اتبعت {a} على محفظتك.',teamT:'فريقك شغال 💸',teamP:'فريقك عملك {a} في الدروب ده.',close:'تمام'},
+faqs:[['بكسب إزاي؟','أي طلب من لينكك بيكسبك على كل قطعة. ولما الناس اللي جبتهم يبقوا Founders، مبيعاتهم بتكسبك كمان لحد ٣ مستويات.'],['اللينك بيفضل محسوب قد إيه؟','{d} أيام من وقت ما حد يدوس عليه، على نفس الموبايل أو المتصفح. لو داس على لينك حد تاني بعدك، آخر لينك هو اللي بيتحسب.'],['المبيعة بتتأكد إمتى؟','بعد ١٤ يوم من التسليم لو مفيش مرتجع، وبعدها TEMPORARY™ بتراجعها وتوافق عليها.'],['بقبض إمتى؟','كل خميس على InstaPay أو Vodafone Cash. أقل مبلغ {m} جنيه، والأقل بيترحّل للخميس اللي بعده. فلوس الفريق بتتصرف بعد ما الدروب يقفل.'],['يعني إيه السعر الأعلى؟','أول {t} قطعة في الدروب بالسعر العادي، ومن القطعة {t1} كل قطعة بالسعر الأعلى. بيرجع من الأول كل دروب.'],['الرتبة معناها إيه؟','رتبتك بتوضح حجم فريقك: Builder ١٠+، Leader ٣٠+، Boss ١١٠+، Legend ١٠٠٠+.']]}};
+const t=(k,v)=>{let s=k.split('.').reduce((o,x)=>o&&o[x],T[L]);if(s==null)s=k.split('.').reduce((o,x)=>o&&o[x],T.en)||k;if(v)Object.keys(v).forEach(x=>s=String(s).replaceAll('{'+x+'}',v[x]));return s};
+const RANKS=['SELLER','BUILDER','LEADER','BOSS','LEGEND'], RIC=['✓','♛','★','♜','✦'], RNAME=r=>r?r.charAt(0)+r.slice(1).toLowerCase():'';
+const fmt=n=>{const v=Math.round(Number(n||0)*100)/100;return v.toLocaleString('en-US')};
+function setLang(l){L=l;ls.set(K.lang,l);document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}
+setLang(L);
+async function api(action,p={}){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action},p)),redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok){const e=new Error(j.errorMessage||j.errorCode);e.code=j.errorCode;throw e}return j.data}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p||30)}catch(_){}}
+
+/* ---------- auth screens ---------- */
+function authShell(inner){root.innerHTML=`<div class="auth"><div style="display:flex;justify-content:space-between;align-items:center"><span class="brand" dir="ltr">TEMPORARY™</span><button class="chip" onclick="setLang(L==='ar'?'en':'ar');route()">${L==='ar'?'EN':'ع'}</button></div><div style="text-align:center;margin-top:34px;font-size:34px">♛</div><h1 class="pf gold">${t('welcome')}</h1>${inner}</div>`}
+function login(){authShell(`<p class="sub">${t('sub')}</p><div class="fld"><label>${t('phone')}</label><input class="in" id="ph" inputmode="tel" autocomplete="username" dir="ltr" placeholder="01XXXXXXXXX"></div><div class="fld"><label>${t('password')}</label><input class="in" id="pw" type="password" autocomplete="current-password" dir="ltr"></div><div class="err" id="er"></div><button class="bt bg" id="go">${t('signin')}</button><button class="lnk" onclick="forgot()">${t('forgot')}</button>`);
+  const go=async()=>{const b=$('#go');b.disabled=true;$('#er').textContent='';try{const r=await api('fclogin',{phone:$('#ph').value,password:$('#pw').value,deviceId:dev});if(r.needCode)return codeScreen(r);ls.set(K.tok,r.token);r.mustChange?setPw(true):load()}catch(e){$('#er').textContent=e.message}b.disabled=false};
+  $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()}}
+function codeScreen(r){authShell(`<p class="sub">${t('codeSub')}<br><b dir="ltr">${esc(r.email)}</b></p><div class="fld"><label>${t('code')}</label><input class="in" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="text-align:center;letter-spacing:10px;font-size:22px"></div><div class="err" id="er"></div><button class="bt bg" id="go">${t('verify')}</button><button class="lnk" onclick="login()">${t('back')}</button>`);
+  $('#go').onclick=async()=>{try{const x=await api('fcverify',{challengeId:r.challengeId,code:$('#cd').value,deviceId:dev});ls.set(K.tok,x.token);x.mustChange?setPw(true):load()}catch(e){$('#er').textContent=e.message}}}
+function setPw(first){authShell(`<p class="sub">${t('newpwSub')}</p>${first?'':`<div class="fld"><label>${t('cur')}</label><input class="in" id="cp" type="password" dir="ltr"></div>`}<div class="fld"><label>${t('newpass')}</label><input class="in" id="np" type="password" autocomplete="new-password" dir="ltr"></div><div class="err" id="er"></div><button class="bt bg" id="go">${t('save')}</button>${first?'':`<button class="lnk" onclick="load()">${t('back')}</button>`}`);
+  $('#go').onclick=async()=>{try{await api('fcsetpassword',{fcToken:ls.get(K.tok),newPassword:$('#np').value,currentPassword:($('#cp')||{}).value||''});load()}catch(e){$('#er').textContent=e.message}}}
+function forgot(){authShell(`<p class="sub">${t('resetSub')}</p><div class="fld"><label>${t('phone')}</label><input class="in" id="ph" inputmode="tel" dir="ltr"></div><div class="err" id="er"></div><button class="bt bg" id="go">${t('send')}</button><button class="lnk" onclick="login()">${t('back')}</button>`);
+  $('#go').onclick=async()=>{try{const r=await api('fcforgot',{phone:$('#ph').value});authShell(`<p class="sub">${t('codeSub')} email.</p><div class="fld"><label>${t('code')}</label><input class="in" id="cd" inputmode="numeric" maxlength="6" dir="ltr" style="text-align:center;letter-spacing:10px;font-size:22px"></div><div class="fld"><label>${t('newpass')}</label><input class="in" id="np" type="password" dir="ltr"></div><div class="err" id="er"></div><button class="bt bg" id="go2">${t('save')}</button><button class="lnk" onclick="login()">${t('back')}</button>`);
+    $('#go2').onclick=async()=>{try{await api('fcreset',{challengeId:r.challengeId,code:$('#cd').value,newPassword:$('#np').value});toast('✓');login()}catch(e){$('#er').textContent=e.message}}}catch(e){$('#er').textContent=e.message}}}
+
+/* ---------- dashboard ---------- */
+async function load(){if(!ls.get(K.tok))return login();if(!D)root.innerHTML='<div class="spin"></div>';
+  try{D=await api('fcdashboard',{fcToken:ls.get(K.tok)});if(D.me.mustChange)return setPw(true);if(!ls.get(K.lang)&&D.me.lang)setLang(D.me.lang);render();setTimeout(popups,600)}
+  catch(e){if(['FC_SESSION_ENDED','FC_AUTH_REQUIRED','FC_ACCOUNT_SUSPENDED'].includes(e.code)){ls.del(K.tok);login();if(e.code==='FC_ACCOUNT_SUSPENDED')setTimeout(()=>$('#er').textContent=e.message,50)}else root.innerHTML=`<div class="auth"><p class="sub">${esc(e.message)}</p><button class="bt bg" onclick="load()">↻</button></div>`}}
+function shell(body){const n=(k,i,l)=>`<div class="${TAB===k?'on':''}" onclick="TAB='${k}';render();scrollTo(0,0)"><i>${i}</i>${l}</div>`;
+  root.innerHTML=`<div class="app"><div class="top"><span class="brand">${TAB==='home'?t('brand'):TAB==='team'?t('team').toUpperCase():t('sales').toUpperCase()}</span><div style="display:flex;gap:8px"><button class="chip" onclick="setLang(L==='ar'?'en':'ar');render()">${L==='ar'?'EN':'ع'}</button><button class="chip" onclick="settings()">⚙</button></div></div><div class="bd">${body}</div></div><div class="nav">${n('home','◆',t('home'))}${n('team','◎',t('team'))}${n('sales','≡',t('sales'))}</div>`}
+function render(){if(!D)return;({home:vHome,team:vTeam,sales:vSales}[TAB]||vHome)()}
+function vHome(){const d=D, tierPct=Math.min(100,Math.round(100*d.tier.pieces/d.tier.target)), left=Math.max(0,d.tier.target-d.tier.pieces), hi=(d.rates[0]||{}).s2||0;
+  const ev=(d.events||[])[0];
+  shell(`<div class="hello"><div class="av"><div>${esc((d.me.first||'?')[0])}</div></div><div><h2>${t('hello')}, ${esc(d.me.first)}</h2><span class="rank">${RIC[RANKS.indexOf(d.rank.rank)]||'✓'} ${RNAME(d.rank.rank)}</span></div></div>
+  ${d.me.linkActive?'':`<div class="warn">🔒 ${t('inactiveLink')}</div>`}
+  ${ev?`<div class="shout">✦ <span>${esc(L==='ar'?ev.ar:ev.en)}</span></div>`:''}
+  <div class="card"><div class="ck">${t('thisDrop')}${d.drop.name?' · '+esc(d.drop.name):''}</div><div class="big gold"><small>EGP</small>${fmt(d.drop.total)}</div>
+  <div class="stat"><div><span class="dot" style="background:var(--g)"></span>${t('pending')}<b>${fmt(d.wallet.pending)}</b></div><div><span class="dot" style="background:#6fd39a"></span>${t('confirmed')}<b>${fmt(d.wallet.confirmed+d.wallet.inPayout)}</b></div><div><span class="dot" style="background:var(--g2)"></span>${t('paid')}<b>${fmt(d.wallet.paid)}</b></div></div></div>
+  <div class="tiles"><div class="tile"><div class="ck">${t('mySales')}</div><b>${fmt(d.drop.own)}</b></div><div class="tile"><div class="ck">${t('lv')}1</div><b>${fmt(d.drop.l1)}</b></div><div class="tile"><div class="ck">${t('lv')}2</div><b>${fmt(d.drop.l2)}</b></div><div class="tile"><div class="ck">${t('lv')}3</div><b>${fmt(d.drop.l3)}</b></div></div>
+  ${d.drop.active?'':`<div class="warn">⚡ ${t('activeTeam')}</div>`}
+  <div class="card"><div class="ck">${t('road')}</div><div class="prog"><i style="width:0" data-w="${tierPct}%"></i></div><div class="pt"><span><b>${d.tier.pieces}</b> / ${d.tier.target} ${t('pieces')}</span><span>${left?`${left} ${t('more')} → <b>EGP ${fmt(hi)}</b>${t('perHoodie')}`:'💎'}</span></div>
+  <div class="link"><span>${esc(d.me.link.replace(/\?fc=.*/,''))}?fc=</span><b>${esc(d.me.code)}</b></div>
+  <div class="btns"><button class="bt bg" onclick="copyLink()">${t('copy')}</button><a class="bt bw" href="https://wa.me/?text=${encodeURIComponent(t('shareMsg')+'\n'+d.me.link)}" target="_blank" rel="noopener">${t('wa')}</a></div></div>`);
+  requestAnimationFrame(()=>document.querySelectorAll('.prog i').forEach(i=>i.style.width=i.dataset.w))}
+function vTeam(){const d=D, ri=RANKS.indexOf(d.rank.rank), lists={1:d.team.l1,2:d.team.l2,3:d.team.l3}, list=lists[TEAMLV]||[];
+  let path='';RANKS.forEach((r,i)=>{path+=(i?`<i class="${i<=ri?'d':''}"></i>`:'')+`<span class="${i<=ri?'d':i===ri+1?'n':''}">${RIC[i]}</span>`});
+  shell(`<div class="card"><div class="ck">${t('yourRank')}</div><div class="big gold" style="font-size:34px">${RNAME(d.rank.rank)}</div><div class="rk">${path}</div><div class="rkl">${RANKS.map((r,i)=>`<span style="${i===ri+1?'color:var(--g)':''}">${RNAME(r)}</span>`).join('')}</div>
+  <div class="pt" style="margin-top:12px"><span><b>${fmt(d.rank.team)}</b> ${t('people')}</span><span>${d.rank.next?`<b>${fmt(d.rank.toNext)} ${t('more')}</b> → ${RNAME(d.rank.next)}`:t('legendDone')}</span></div></div>
+  <div class="lv">${[1,2,3].map(n=>`<div class="${TEAMLV===n?'on':''}" onclick="TEAMLV=${n};vTeam()">${t('level')} ${n}<b>${fmt(lists[n].length)}</b></div>`).join('')}</div>
+  ${list.length?list.sort((a,b)=>b.pieces-a.pieces).map(m=>`<div class="mem" style="${m.active?'':'opacity:.45'}"><div class="ma">${esc((m.name||'?')[0])}</div><div class="nm">${esc(m.name)}<span>${m.sponsor?esc(m.sponsor)+' · ':''}${t('joined')} ${new Date(m.joined).toLocaleDateString(L==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'numeric',month:'short'})}</span></div><div class="pcs">${fmt(m.pieces)}<span>${t('pieces')}</span></div></div>`).join(''):`<div class="empty">${t('noTeam')}</div>`}`)}
+function vSales(){const d=D, b=d.badges, w=d.me.wallet;
+  const bd=[['🩸','first',L==='ar'?'أول مبيعة':'First sale'],['👥','squad',L==='ar'?'فريق':'Squad'],['💎','fifty',L==='ar'?'نادي الـ٥٠':'Fifty club'],['🏆','soldout',L==='ar'?'سولد آوت':'Sold out'],['✦','owner',L==='ar'?'مالك':'Owner']];
+  const list=d.sales.filter(s=>SALEF==='all'||(SALEF==='mine'?s.role==='SELLER':s.role!=='SELLER'));
+  const icon=s=>s.role==='ADJ'?'⚖':/crew/i.test(s.product)?'👕':/tee|shirt/i.test(s.product)?'👕':'🧥';
+  const stc=s=>s.status==='CANCELLED'?'t-x':s.status==='PAID'?'t-pd':['APPROVED','IN_PAYOUT'].includes(s.status)?'t-c':'t-p';
+  const nt=new Date(d.wallet.nextPayout);
+  shell(`<div class="card" style="padding:16px"><div class="pt"><span class="ck">${t('nextPayout')}</span><span class="ck" style="color:var(--g)">${nt.toLocaleDateString(L==='ar'?'ar-EG-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'short'})}</span></div><div class="big gold" style="font-size:36px"><small>EGP</small>${fmt(d.wallet.confirmed+d.wallet.inPayout)}</div>
+  <div style="font-size:12px;color:var(--m)">${w.method?`${t('to2')} ${w.method==='INSTAPAY'?'InstaPay':'Vodafone Cash'} ·· ${esc(String(w.number).slice(-4))}`:`<a style="color:var(--g)" href="javascript:settings()">${t('noWallet')} →</a>`}${d.wallet.teamOnHold?` · ${L==='ar'?'فلوس فريق بعد قفل الدروب':'team money after drop closes'}: ${fmt(d.wallet.teamOnHold)}`:''}</div></div>
+  <div class="ck" style="margin:6px 0 6px">${t('badges')}</div><div class="badges">${bd.map(x=>`<div class="bdg ${b[x[1]]?'on':'off'}">${x[0]}<small>${x[2]}</small></div>`).join('')}</div>
+  <div class="flt">${['all','mine','teamF'].map(k=>`<div class="${SALEF===(k==='teamF'?'team':k)?'on':''}" onclick="SALEF='${k==='teamF'?'team':k}';vSales()">${t(k)}</div>`).join('')}</div>
+  ${list.length?list.map(s=>`<div class="sale" style="${s.status==='CANCELLED'?'opacity:.55':''}"><div class="ic">${icon(s)}</div><div class="i">${esc(s.product)}${s.qty?' ×'+s.qty:''}<span>${new Date(s.at).toLocaleDateString(L==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'numeric',month:'short'})} · ${t('role.'+s.role)}${s.seller?' · '+esc(s.seller):''}</span><span class="tag ${stc(s)}">${t('st.'+s.status,{d:s.daysLeft??14})}</span></div><div class="a ${s.status==='CANCELLED'?'':'gold'}" style="${s.status==='CANCELLED'?'text-decoration:line-through;color:var(--m)':''}">${s.amount>=0?'+':''}${fmt(s.amount)}</div></div>`).join(''):`<div class="empty">${t('noSales')}</div>`}`)}
+async function copyLink(){try{await navigator.clipboard.writeText(D.me.link)}catch(_){const i=document.createElement('input');i.value=D.me.link;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove()}buzz(20);toast(t('copied'))}
+function settings(){const w=D.me.wallet, m=w.method||'VODAFONE_CASH';
+  const el=document.createElement('div');el.className='sheet';el.onclick=e=>{if(e.target===el)el.remove()};
+  el.innerHTML=`<div><h3>${t('settings')}</h3><div class="ck" style="margin-bottom:8px">${t('wallet')}</div>
+  <div class="seg"><button data-m="VODAFONE_CASH" class="${m==='VODAFONE_CASH'?'on':''}">Vodafone Cash</button><button data-m="INSTAPAY" class="${m==='INSTAPAY'?'on':''}">InstaPay</button></div>
+  <div class="fld"><label>${t('walletNum')}</label><input class="in" id="wn" dir="ltr" value="${esc(w.number)}"></div><div class="fld"><label>${t('walletName')}</label><input class="in" id="wnm" value="${esc(w.name)}"></div>
+  <button class="bt bg" id="ws">${t('save')}</button>
+  <div class="ck" style="margin:22px 0 8px">${t('lang')}</div><div class="seg"><button data-l="en" class="${L==='en'?'on':''}">English</button><button data-l="ar" class="${L==='ar'?'on':''}">العربية</button></div>
+  <div class="ck" style="margin:22px 0 0">${t('faq')}</div>${T[L].faqs.map(f=>`<details><summary>${esc(f[0])}</summary><p>${esc(f[1].replaceAll('{d}',D.linkDays).replaceAll('{m}',D.wallet.min).replaceAll('{t}',D.tier.target).replaceAll('{t1}',D.tier.target+1))}</p></details>`).join('')}
+  <div class="btns" style="margin-top:22px"><button class="bt bo" onclick="this.closest('.sheet').remove();setPw(false)">${t('changePw')}</button><button class="bt bo" id="lo">${t('logout')}</button></div></div>`;
+  document.body.appendChild(el);let mm=m;
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mm=b.dataset.m;el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b))});
+  el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);api('fcprofile',{fcToken:ls.get(K.tok),lang:b.dataset.l}).catch(()=>{});el.remove();render()});
+  el.querySelector('#ws').onclick=async()=>{try{await api('fcprofile',{fcToken:ls.get(K.tok),walletMethod:mm,walletNumber:$('#wn').value,walletName:$('#wnm').value});toast('✓');el.remove();load()}catch(e){toast(e.message)}};
+  el.querySelector('#lo').onclick=async()=>{try{await api('fclogout',{fcToken:ls.get(K.tok)})}catch(_){}ls.del(K.tok);D=null;el.remove();login()}}
+
+/* ---------- pop-ups (computed from what changed since the last visit) ---------- */
+function confetti(){const c=['#d4b06a','#f3dda4','#8a2b3d','#f1e8dd'];for(let i=0;i<46;i++){const d=document.createElement('div');d.className='cf';d.style.left=Math.random()*100+'vw';d.style.background=c[i%4];d.style.animationDuration=(1.6+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+function showPop(p){return new Promise(res=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="pop"><div class="coin">${p.icon||'🪙'}</div><div class="ck" style="color:var(--g)">${esc(p.kicker||'')}</div><h3>${esc(p.title)}</h3>${p.amount!=null?`<div class="amt gold">${p.amount>=0?'+':''}EGP ${fmt(p.amount)}</div>`:''}<p>${esc(p.text)}</p><button class="bt bg">${esc(p.btn||t('pop.close'))}</button></div>`;
+  document.body.appendChild(o);buzz([30,40,30]);if(p.confetti)confetti();const done=()=>{o.remove();res()};o.querySelector('button').onclick=done;o.onclick=e=>{if(e.target===o)done()}})}
+async function popups(){const d=D;let s={};try{s=JSON.parse(ls.get(K.seen)||'{}')}catch(_){}
+  const totalEarned=d.sales.filter(x=>x.status!=='CANCELLED').reduce((n,x)=>n+x.amount,0), q=[];
+  if(s.v){
+    const newMoney=Math.round((totalEarned-(s.earned||0))*100)/100;
+    if(newMoney>0)q.push({icon:'🪙',kicker:L==='ar'?'مبيعة جديدة':'New sale',title:t('pop.sale'),amount:newMoney,text:t('pop.saleP'),btn:t('pop.keep'),confetti:true});
+    if((s.pieces||0)<d.tier.target&&d.tier.pieces>=d.tier.target)q.push({icon:'💎',title:t('pop.tier'),text:t('pop.tierP',{n:d.tier.target}),confetti:true});
+    if(RANKS.indexOf(d.rank.rank)>RANKS.indexOf(s.rank||'SELLER'))q.push({icon:'♛',title:t('pop.rank',{r:RNAME(d.rank.rank)}),text:d.rank.next?t('pop.rankP',{n:RNAME(d.rank.next)}):t('legendDone'),confetti:true});
+    if(d.wallet.paid>(s.paid||0))q.push({icon:'💸',title:t('pop.paidT'),amount:d.wallet.paid-(s.paid||0),text:t('pop.paidP',{a:'EGP '+fmt(d.wallet.paid-(s.paid||0))}),confetti:true});
+  }
+  const today=new Date().toDateString();
+  if(s.day!==today){
+    const left=d.tier.target-d.tier.pieces;if(left>0&&left<=10&&d.tier.pieces>0)q.push({icon:'🔥',title:t('pop.near'),text:t('pop.nearP',{n:left})});
+    if(new Date().getDay()===4&&d.wallet.confirmed>0)q.push({icon:'💸',title:t('pop.pay'),text:t('pop.payP',{a:'EGP '+fmt(d.wallet.confirmed)})});
+    const ev=(d.events||[]).find(e=>!(s.ev||[]).includes(e.id));if(ev)q.push({icon:'🏆',title:L==='ar'?ev.ar:ev.en,text:L==='ar'?'كمّل، الدور عليك.':'Keep going, you could be next.'});
+  }
+  ls.set(K.seen,JSON.stringify({v:1,earned:totalEarned,pieces:d.tier.pieces,rank:d.rank.rank,paid:d.wallet.paid,day:today,ev:(d.events||[]).map(e=>e.id)}));
+  for(const p of q.slice(0,3))await showPop(p)}
+function route(){ls.get(K.tok)?load():login()}
+route();
+if('serviceWorker' in navigator){} // installable via manifest; no offline cache needed
+</script>
+</body>
+</html>

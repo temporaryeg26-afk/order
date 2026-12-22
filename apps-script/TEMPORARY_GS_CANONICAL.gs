@@ -666,12 +666,13 @@ function createOrder_(p){
     var dep=online&&depOn_()&&up_(p.paymentPlan)==='DEPOSIT', payNow=dep?depositFor_(oi,total):total; if(dep&&payNow>=total){dep=false;payNow=total;}
     var pmeth=online?(dep?'DEPOSIT':'ONLINE'):'COD';
     var order={ORDER_ID:orderId,ORDER_NUMBER:'TMP-'+Utilities.formatDate(t,'Africa/Cairo','yyyyMMdd')+'-'+Utilities.getUuid().replace(/-/g,'').slice(0,6).toUpperCase(),CUSTOMER_ID:sess.customerId,CUSTOMER_NAME:name,EMAIL:email,PHONE:T_(phone),ORDER_STATUS:'PENDING',TOTAL:total,CURRENCY:currency,
-      UTM:s_(p.utm).slice(0,300),DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:pmeth,PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
+      UTM:s_(p.utm).slice(0,300),FC_CODE:up_(p.fc).replace(/[^A-Z0-9]/g,'').slice(0,12),DELIVERY_ZONE_ID:zone.zoneId,DELIVERY_FEE:fee,PAYMENT_METHOD:pmeth,PAYMENT_STATUS:'PENDING',DATE_OF_BIRTH:dob,DELIVERY_GOVERNORATE:gov,DELIVERY_AREA:area,DELIVERY_ADDRESS:address,CREATED_AT:t,UPDATED_AT:t};
     var exp=new Date(t.getTime()+(online?Math.max(15,cfgNum_('PAYMOB_PAYMENT_MINUTES',60))*60000:Math.max(codPick?24:1,cfgNum_('CONFIRMATION_HOURS',1))*3600000));
     var conf={CONFIRMATION_ID:uuid_('CNF'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,EXPIRES_AT:exp,STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
     var cartBefore=plain_(find_('CARTS','CART_ID',cart.CART_ID)), done=[];
     try{
       try{ if(!PropertiesService.getScriptProperties().getProperty('COLS_ORDERS_UTM')){ ensureCols_(sheetFor_('ORDERS'),['ORDER_SOURCE','UTM']); forget_('ORDERS'); PropertiesService.getScriptProperties().setProperty('COLS_ORDERS_UTM','1'); } }catch(_){}
+      try{ if(order.FC_CODE&&!PropertiesService.getScriptProperties().getProperty('COLS_ORDERS_FC')){ ensureCols_(sheetFor_('ORDERS'),['FC_CODE']); forget_('ORDERS'); PropertiesService.getScriptProperties().setProperty('COLS_ORDERS_FC','1'); } }catch(_){}
       insert_('ORDERS',order); done.push('ORDERS');
       insertMany_('ORDER_ITEMS',oi); done.push('ORDER_ITEMS');
       insert_('PAYMENTS',{PAYMENT_ID:uuid_('PAY'),ORDER_ID:orderId,CUSTOMER_ID:sess.customerId,PROVIDER:online?'PAYMOB':'INTERNAL',PAYMENT_METHOD:pmeth,AMOUNT:payNow,CURRENCY:currency,PAYMENT_STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t}); done.push('PAYMENTS');
@@ -749,6 +750,7 @@ function transitionOrder_(orderId,next,actorType,actorId,method){
     if(next==='DELIVERED') reviewTokensFor_(Object.assign({},o,patch));
     if(next==='CONFIRMED'&&cur==='PENDING'&&up_(o.PAYMENT_METHOD)==='COD'){ try{ capiPurchase_(Object.assign({},o,patch)); }catch(ce){ console.error('CAPI_COD '+ce); } }
     if(next==='DELIVERED'){ try{ serialAfterDelivery_(o); }catch(se){ console.error('SERIAL_DELIVERED '+se); } }
+    if(typeof fcOnConfirmed_==='function'){ try{ if(next==='CONFIRMED') fcOnConfirmed_(orderId); if(next==='DELIVERED') fcOnDelivered_(orderId); if(next==='CANCELED') fcOnCanceled_(orderId,actorType+' '+actorId); }catch(fe){ console.error('FOUNDERS_HOOK '+fe); } }
     audit_(actorType,actorId,'ORDER_STATUS_CHANGED','ORDER',orderId,{status:cur},{status:next},{method:method||''});
     if(next==='CONFIRMED'){ try{ ensureAuthCard_(orderId); }catch(e){ console.error('AUTH_CARD_FAILED '+orderId+' '+e); } }
     if(next==='CANCELED'){ try{ where_('AUTHENTICITY','ORDER_ID',orderId).forEach(function(c){ patch_('AUTHENTICITY',c._row,{STATUS:'CANCELLED',UPDATED_AT:t,NOTES:T_(('Order canceled. '+s_(c.NOTES)).trim())}); }); }catch(e){ console.error('AUTH_CANCEL_FAILED '+e); } }
@@ -1484,7 +1486,8 @@ var ADMIN_READS={
 function adminControl_(p){
   var sess=adminSession_(p), op=s_(p.operation), input=p.payload&&typeof p.payload==='object'?p.payload:{};
   if(ADMIN_READS[op]){ need_(sess,'READ'); return ADMIN_READS[op](input,sess); }
-  var spec=ADMIN_WRITES[op]; if(!spec) throw err_('ADMIN_OPERATION_INVALID','Unknown admin operation: '+op);
+  if(typeof FC_ADMIN_READS!=='undefined'&&FC_ADMIN_READS[op]){ need_(sess,'READ'); return FC_ADMIN_READS[op](input,sess); }
+  var spec=ADMIN_WRITES[op]||(typeof FC_ADMIN_WRITES!=='undefined'?FC_ADMIN_WRITES[op]:null); if(!spec) throw err_('ADMIN_OPERATION_INVALID','Unknown admin operation: '+op);
   need_(sess,spec[0]);
   return withLock_(function(){
     var res=spec[1](input,sess)||{}; SpreadsheetApp.flush();
@@ -1524,6 +1527,7 @@ var ADMIN_ROUTES={
 function dispatch_(action,payload,allowed){
   var a=lo_(action), p=payload||{};
   for(var i=0;i<allowed.length;i++){ if(allowed[i][a]) return allowed[i][a](p); }
+  if(typeof FC_PUBLIC_ROUTES!=='undefined'&&FC_PUBLIC_ROUTES[a]&&allowed.indexOf(PUBLIC_ROUTES)>=0) return FC_PUBLIC_ROUTES[a](p);
   throw err_('ROUTE_NOT_FOUND','Unknown action: '+a);
 }
 function envelope_(fn){
@@ -1947,7 +1951,7 @@ function sendBagReminders_(){ try{ sheetFor_('CART_REMINDERS'); var optout=check
       insert_('CART_REMINDERS',{KEY:x.key,EMAIL:x.email,STAGE:stage,SENT_AT:now_(),REF:x.key}); doneEm[x.email]=1; out++; }catch(e){ console.error('BAGMAIL '+e); } });
   if(out) audit_('SYSTEM','MAIL','BAG_REMINDERS_SENT','CART','',null,{sent:out},null);
  }catch(e){ console.error('BAGREM '+e); } }
-function TEMPORARY_HOURLY_JOB(){ try{ sendBagReminders_(); }catch(e){ console.error('HOURLY '+e); } try{ notifyUnconfirmedCod_(); }catch(e){ console.error('HOURLY2 '+e); } try{ remindUnconfirmedCod_(); }catch(e){ console.error('HOURLY3 '+e); } MEMO={}; }
+function TEMPORARY_HOURLY_JOB(){ try{ sendBagReminders_(); }catch(e){ console.error('HOURLY '+e); } try{ notifyUnconfirmedCod_(); }catch(e){ console.error('HOURLY2 '+e); } try{ remindUnconfirmedCod_(); }catch(e){ console.error('HOURLY3 '+e); } try{ if(typeof fcHourly_==='function') fcHourly_(); }catch(e){ console.error('HOURLY_FC '+e); } MEMO={}; }
 /* One-off: run once from the editor to install the hourly trigger. */
 function TEMPORARY_INSTALL_HOURLY(){ var has=ScriptApp.getProjectTriggers().some(function(t){ return t.getHandlerFunction()==='TEMPORARY_HOURLY_JOB'; }); if(!has) ScriptApp.newTrigger('TEMPORARY_HOURLY_JOB').timeBased().everyHours(1).create(); console.log(has?'already installed':'installed'); }
 /* ================= ONE-OFF: switch Sheet to the new mockups (run once from the editor) ================= */
