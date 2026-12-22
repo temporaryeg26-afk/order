@@ -1265,6 +1265,16 @@ const _pv=VIEWS.product;VIEWS.product=r=>{const v=_pv(r);if(!v||!v.after)return 
 }catch(e){console.error(e)}};return v};
 })();</script>
 <style id="maison2">
+.mz-p{color:#D7B9AA;font-size:16px;line-height:1.75;max-width:420px;margin:6px 0 18px}
+.sp-root .iv-story h2{font-family:'Playfair Display',serif;font-weight:400;font-size:clamp(36px,4.2vw,60px)!important;line-height:1.05}
+.sp-root .iv-story .iv-btn{background:transparent!important;color:#F0E7DC!important;border:0!important;border-bottom:1px solid #C1A16A!important;padding:0 0 6px!important;min-height:0!important;letter-spacing:.18em;text-transform:uppercase;font-size:12px}
+.sp-root .iv-founder ul{border-top:1px solid #592C39;border-bottom:1px solid #592C39;gap:0!important}
+.sp-root .iv-founder li{padding:26px 16px;border-inline-end:1px solid #592C39}
+.sp-root .iv-founder li:last-child{border-inline-end:0}
+.sp-root .iv-founder .iv-btn{letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600;padding:0 32px!important;min-height:52px!important}
+.mz-designs .iv-btn,.sp-root .iv-founder .iv-btn{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:600}
+.sp-root .iv-trust span{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+
 /* type scale */
 .sp-root .iv-hero h1{font-size:clamp(40px,5.4vw,76px)!important;line-height:1.04}
 .sp-root h2{font-size:clamp(30px,3.4vw,48px);line-height:1.1}
@@ -1310,6 +1320,10 @@ function home(r){if(r.dataset.mz)return;const hero=r.querySelector('.iv-hero');i
  h1.insertAdjacentHTML('beforebegin',`<span class="mz-lbl">TEMPORARY™ · ${L('Drop 01','دروب 01')}</span>`);
  h1.insertAdjacentHTML('afterend',`<p class="mz-sub">${L('Two designs. 200 of each design. Never restocked.','تصميمين. ٢٠٠ بس من كل تصميم. ومش هيتعملوا تاني.')}</p><a class="mz-cta" href="#/shop">${L('Discover the drop','اكتشف الدروب')}</a>`);
  const ds=document.createElement('section');ds.className='mz-designs';ds.innerHTML=`<div class="mz-h"><div><span class="iv-k">${L('Drop 01 · Two designs','دروب 01 · تصميمين')}</span><h2>${L('Choose your design.','اختار تصميمك.')}</h2></div></div>`;ds.appendChild(dc);hero.after(ds);
+ const swap=(sel,f)=>{const im=r.querySelector(sel);if(im){im.src='./assets/maison/'+f+'.webp';im.removeAttribute('srcset')}};swap('.iv-hero>img','hero-01');
+ r.querySelectorAll('.iv-story').forEach((st,i)=>{const im=st.querySelector('img');if(im){im.src='./assets/maison/hero-0'+(i+2)+'.webp';im.removeAttribute('srcset')}const k=st.querySelector('.iv-k');if(k)k.textContent=L('Chapter 0'+(i+1),'الفصل 0'+(i+1));const h=st.querySelector('h2');if(h&&!st.querySelector('.mz-p')){h.insertAdjacentHTML('afterend',`<p class="mz-p">${i?L('The second design. Same rule: 200 of each design.','التصميم التاني. نفس القاعدة: ٢٠٠ بس من كل تصميم.'):L('The first design of Drop 01. 200 pieces, then never again.','أول تصميم في دروب 01. ٢٠٠ قطعة، وبعدها مش هيتعمل تاني.')}</p>`)}});
+ swap('.iv-band img','hero-05');
+ const rvh=r.querySelector('.iv-rv h2');if(rvh)rvh.textContent=L('Worn and reviewed.','اتلبست واتقيّمت.');
  const tr=r.querySelector('.iv-trust');if(tr){const t=[L('Pay online · Free delivery','ادفع أونلاين · التوصيل مجاني'),L('Delivered within up to 8 working days','بيوصلك خلال ٨ أيام عمل كحد أقصى'),L('Exchange for defective or incorrect items','استبدال للقطع المعيبة أو الغلط')];tr.querySelectorAll('span').forEach((x,i)=>{if(t[i])x.textContent=t[i]});ds.after(tr)}
  const wn=r.querySelector('.iv-worn');if(wn&&tr)tr.after(wn);
  const band=r.querySelector('.iv-band');if(band){const h=band.querySelector('h2');if(h)h.textContent=L('A small mark. A lasting identity.','علامة صغيرة. وهوية بتفضل.')}
