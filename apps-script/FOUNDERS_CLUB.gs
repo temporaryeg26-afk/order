@@ -3,7 +3,8 @@
  * Lives in the same Apps Script project as TEMPORARY_GS_CANONICAL.gs and
  * uses its helpers (rows_, find_, insert_, patch_, withLock_, cfg_, hash_…).
  *
- * Money is stored in PIASTERS (integers). 1 EGP = 100 piasters.
+ * Money is stored EXACTLY in thousandths of a pound (integers): 1 EGP = 1000.
+ * Rates like EGP 14.375 are kept exact; only a payout total is rounded to the piaster.
  * Tree: each Founder stores only SPONSOR_ID. Levels are derived by walking
  * up, so the tree can hold any number of people; only 3 levels are paid.
  * Every money change is written to FC_LEDGER (append-only).
@@ -11,11 +12,11 @@
 
 var FC_SCHEMA = {
   FC_FOUNDERS: ['FOUNDER_ID','LABEL','CODE','NAME','PHONE','EMAIL','SPONSOR_ID','CHILD_SEQ','STATUS','LINK_ACTIVE','OWNER_SOURCE','PASS_SALT','PASS_HASH','MUST_CHANGE','FAILS','LOCK_UNTIL','WALLET_METHOD','WALLET_NUMBER','WALLET_NAME','LANG','CREATED_AT','CREATED_BY','UPDATED_AT','NOTES'],
-  FC_LINES: ['LINE_ID','ORDER_ID','ORDER_NUMBER','ORDER_ITEM_ID','DROP_ID','FOUNDER_ID','SELLER_ID','ROLE','PRODUCT_ID','PRODUCT_NAME','QTY','UNIT_PIASTERS','AMOUNT_PIASTERS','GROSS_PIASTERS','TIER','STATUS','DELIVERED_AT','AVAILABLE_AT','APPROVED_AT','APPROVED_BY','CANCELLED_AT','CANCEL_REASON','PAYOUT_ID','PAID_AT','CREATED_AT','UPDATED_AT'],
-  FC_LEDGER: ['ENTRY_ID','AT','LINE_ID','FOUNDER_ID','ORDER_ID','EVENT','FROM_STATUS','TO_STATUS','AMOUNT_PIASTERS','ACTOR','NOTE'],
+  FC_LINES: ['LINE_ID','ORDER_ID','ORDER_NUMBER','ORDER_ITEM_ID','DROP_ID','FOUNDER_ID','SELLER_ID','ROLE','PRODUCT_ID','PRODUCT_NAME','QTY','UNIT_MILLI','AMOUNT_MILLI','GROSS_MILLI','TIER','STATUS','DELIVERED_AT','AVAILABLE_AT','APPROVED_AT','APPROVED_BY','CANCELLED_AT','CANCEL_REASON','PAYOUT_ID','PAID_AT','CREATED_AT','UPDATED_AT'],
+  FC_LEDGER: ['ENTRY_ID','AT','LINE_ID','FOUNDER_ID','ORDER_ID','EVENT','FROM_STATUS','TO_STATUS','AMOUNT_MILLI','ACTOR','NOTE'],
   FC_RATES: ['PRODUCT_ID','PRODUCT_NAME','SELLER_1_50','SELLER_51_PLUS','LEVEL_1','LEVEL_2','LEVEL_3','ACTIVE','UPDATED_AT'],
   FC_DROPS: ['DROP_ID','NAME','STATUS','STARTED_AT','SOLD_OUT_AT','CLOSED_AT','RATES_JSON','NOTES'],
-  FC_PAYOUTS: ['PAYOUT_ID','FOUNDER_ID','NAME','PHONE','METHOD','WALLET','WALLET_NAME','AMOUNT_PIASTERS','STATUS','LINE_IDS','CREATED_AT','CREATED_BY','PAID_AT','PAID_BY','REFERENCE'],
+  FC_PAYOUTS: ['PAYOUT_ID','FOUNDER_ID','NAME','PHONE','METHOD','WALLET','WALLET_NAME','AMOUNT_MILLI','STATUS','LINE_IDS','CREATED_AT','CREATED_BY','PAID_AT','PAID_BY','REFERENCE'],
   FC_SESSIONS: ['SESSION_ID','TOKEN_HASH','FOUNDER_ID','DEVICE_HASH','EXPIRES_AT','REVOKED_AT','CREATED_AT'],
   FC_DEVICES: ['FOUNDER_ID','DEVICE_HASH','CREATED_AT','LAST_SEEN_AT'],
   FC_CODES: ['CODE_ID','FOUNDER_ID','PURPOSE','CODE_HASH','DEVICE_HASH','EXPIRES_AT','TRIES','USED_AT','CREATED_AT'],
@@ -28,7 +29,7 @@ var FC_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L
 
 /* ---------- schema ---------- */
 function fcEnsure_(){
-  var pr=PropertiesService.getScriptProperties(); if(pr.getProperty('FC_SCHEMA_V2')==='1') return;
+  var pr=PropertiesService.getScriptProperties(); if(pr.getProperty('FC_SCHEMA_V3')==='1') return;
   var ss=db_();
   Object.keys(FC_SCHEMA).forEach(function(n){
     var s=ss.getSheetByName(n), cols=FC_SCHEMA[n];
@@ -36,12 +37,25 @@ function fcEnsure_(){
     else ensureCols_(s,cols);
   });
   try{ var o=ss.getSheetByName('ORDERS'); if(o) ensureCols_(o,['FC_CODE']); forget_('ORDERS'); }catch(_){}
-  ['FC_LEDGER','FC_LINES','FC_PAYOUTS'].forEach(function(n){ try{ var s=ss.getSheetByName(n), p=s.protect().setDescription('Founders Club money — edit only through admin'); p.setWarningOnly(true); }catch(_){} });
-  pr.setProperty('FC_SCHEMA_V2','1');
+  fcLock_(true);
+  pr.setProperty('FC_SCHEMA_V3','1');
 }
+/** Money tabs: locked so only the system (and the Sheet owner) can change them. Other editors cannot type in them. */
+var FC_MONEY_TABS=['FC_LINES','FC_LEDGER','FC_PAYOUTS','FC_RATES','FC_FOUNDERS'];
+function fcLock_(on){
+  var ss=db_(), me=Session.getEffectiveUser();
+  FC_MONEY_TABS.forEach(function(n){ var sh=ss.getSheetByName(n); if(!sh) return;
+    sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(function(p){ if(/Founders Club/.test(p.getDescription())) p.remove(); });
+    if(!on) return;
+    var p=sh.protect().setDescription('Founders Club money — locked. Changes only through admin.'); p.setWarningOnly(false);
+    try{ p.addEditor(me); p.removeEditors(p.getEditors().filter(function(u){return u.getEmail()!==me.getEmail();})); if(p.canDomainEdit()) p.setDomainEdit(false); }catch(_){}
+  });
+}
+function TEMPORARY_FC_LOCK(){ fcLock_(true); console.log('Founders Club money tabs locked.'); }
+function TEMPORARY_FC_UNLOCK(){ fcLock_(false); console.log('Founders Club money tabs UNLOCKED. Run TEMPORARY_FC_LOCK() to lock again.'); }
 /** Run once from the editor: creates the sheets, seeds the rate table, opens Drop 02. */
 function TEMPORARY_FC_SETUP(){
-  PropertiesService.getScriptProperties().deleteProperty('FC_SCHEMA_V2'); fcEnsure_(); MEMO={};
+  PropertiesService.getScriptProperties().deleteProperty('FC_SCHEMA_V3'); fcEnsure_(); MEMO={};
   withLock_(function(){
     if(!rows_('FC_RATES').length) fcSeedRates_();
     if(!rows_('FC_DROPS').length) insert_('FC_DROPS',{DROP_ID:'DROP-02',NAME:'Drop 02',STATUS:'OPEN',STARTED_AT:now_(),RATES_JSON:JSON.stringify(fcRateMap_())});
@@ -62,12 +76,12 @@ function fcSeedRates_(){
 }
 
 /* ---------- small helpers ---------- */
-function fcP_(egp){ return Math.round(Number(egp||0)*100); }           // EGP -> piasters
-function fcE_(pi){ return Math.round(Number(pi||0))/100; }               // piasters -> EGP
+function fcP_(egp){ return Math.round(Number(egp||0)*1000); }          // EGP -> thousandths
+function fcE_(m){ return Math.round(Number(m||0))/1000; }                // thousandths -> EGP
 function fcPhone_(v){ var d=s_(v).replace(/\D/g,''); if(d.indexOf('20')===0&&d.length===12) d='0'+d.slice(2); return d.slice(-11); }
 function fcRand_(n,alpha){ var a=alpha||FC_ALPHA, b=Utilities.getUuid()+Utilities.getUuid(), out=''; for(var i=0;out.length<n;i++){ var h=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,b+i+Math.random()); for(var j=0;j<h.length&&out.length<n;j++) out+=a.charAt((h[j]&255)%a.length); } return out; }
 function fcPwHash_(salt,pw){ var h=salt+'|'+pw; for(var i=0;i<400;i++) h=hash_(salt+h); return h; }
-function fcLog_(line,event,from,to,amount,actor,note){ insert_('FC_LEDGER',{ENTRY_ID:uuid_('LED'),AT:now_(),LINE_ID:line?s_(line.LINE_ID):'',FOUNDER_ID:line?s_(line.FOUNDER_ID):'',ORDER_ID:line?s_(line.ORDER_ID):'',EVENT:event,FROM_STATUS:from||'',TO_STATUS:to||'',AMOUNT_PIASTERS:amount==null?(line?line.AMOUNT_PIASTERS:''):amount,ACTOR:actor||'SYSTEM',NOTE:T_(s_(note).slice(0,400))}); }
+function fcLog_(line,event,from,to,amount,actor,note){ insert_('FC_LEDGER',{ENTRY_ID:uuid_('LED'),AT:now_(),LINE_ID:line?s_(line.LINE_ID):'',FOUNDER_ID:line?s_(line.FOUNDER_ID):'',ORDER_ID:line?s_(line.ORDER_ID):'',EVENT:event,FROM_STATUS:from||'',TO_STATUS:to||'',AMOUNT_MILLI:amount==null?(line?line.AMOUNT_MILLI:''):amount,ACTOR:actor||'SYSTEM',NOTE:T_(s_(note).slice(0,400))}); }
 function fcFlag_(type,fid,oid,detail){ insert_('FC_FLAGS',{FLAG_ID:uuid_('FLG'),AT:now_(),TYPE:type,FOUNDER_ID:fid||'',ORDER_ID:oid||'',DETAIL:T_(s_(detail).slice(0,400)),STATUS:'OPEN'}); }
 function fcFounders_(){ var m={}; rows_('FC_FOUNDERS').forEach(function(f){ m[s_(f.FOUNDER_ID)]=f; }); return m; }
 function fcByCode_(code){ var c=up_(code).replace(/[^A-Z0-9]/g,''); return c?find_('FC_FOUNDERS','CODE',c):null; }
@@ -87,7 +101,7 @@ function fcBracket_(teamPi){ var b1=fcP_(cfgNum_('FC_BRACKET_1_EGP',50000)), b2=
 function fcMail_(to,subject,html,text){ if(!/@/.test(s_(to))) return; try{ MailApp.sendEmail({to:s_(to),subject:subject,htmlBody:fcMailWrap_(html),body:text||subject,name:'TEMPORARY™ Founders Club'}); }catch(e){ console.error('FC_MAIL '+e); } }
 function fcMailWrap_(inner){ return '<div style="background:#0b0809;padding:28px 16px;font-family:Arial,sans-serif"><div style="max-width:520px;margin:0 auto;background:#1a0d11;border:1px solid #5a3a2a;border-radius:16px;padding:26px;color:#f1e8dd"><div style="font-size:11px;letter-spacing:4px;color:#d4b06a;margin-bottom:16px">TEMPORARY™ · FOUNDERS CLUB</div>'+inner+'<div style="margin-top:22px;font-size:11px;color:#9c8a82">TEMPORARY™ Founders Club</div></div></div>'; }
 function fcBtn_(url,label){ return '<a href="'+url+'" style="display:inline-block;margin-top:14px;background:#d4b06a;color:#1b0e07;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">'+label+'</a>'; }
-function fcEgp_(pi){ var v=fcE_(pi); return 'EGP '+(Math.round(v)===v?v:v.toFixed(2)).toLocaleString(); }
+function fcEgp_(m){ var v=Math.round(fcE_(m)*100)/100; return 'EGP '+v.toLocaleString('en-US',{maximumFractionDigits:2}); }
 
 /* =====================================================================
  * ORDER HOOKS (called from TEMPORARY_GS_CANONICAL.gs)
@@ -117,18 +131,18 @@ function fcOnConfirmed_(orderId){
     var pay=Math.floor(num_(it.QUANTITY,1)); if(!pay) return;
     var lo=Math.max(0,Math.min(pay,tierN-sold)), hi=pay-lo; sold+=pay;
     var base={ORDER_ID:orderId,ORDER_NUMBER:s_(o.ORDER_NUMBER),ORDER_ITEM_ID:s_(it.ORDER_ITEM_ID),DROP_ID:dropId,SELLER_ID:s_(seller.FOUNDER_ID),PRODUCT_ID:s_(it.PRODUCT_ID),PRODUCT_NAME:s_(it.PRODUCT_NAME),STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
-    if(lo) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:lo,UNIT_PIASTERS:r.s1,AMOUNT_PIASTERS:r.s1*lo,TIER:'1-'+tierN}));
-    if(hi) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:hi,UNIT_PIASTERS:r.s2,AMOUNT_PIASTERS:r.s2*hi,TIER:(tierN+1)+'+'}));
-    ups.forEach(function(u,i){ var rate=[r.l1,r.l2,r.l3][i]; if(rate>0) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(u.FOUNDER_ID),ROLE:'L'+(i+1),QTY:pay,UNIT_PIASTERS:rate,AMOUNT_PIASTERS:rate*pay,GROSS_PIASTERS:rate*pay,TIER:''})); });
+    if(lo) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:lo,UNIT_MILLI:r.s1,AMOUNT_MILLI:r.s1*lo,TIER:'1-'+tierN}));
+    if(hi) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:hi,UNIT_MILLI:r.s2,AMOUNT_MILLI:r.s2*hi,TIER:(tierN+1)+'+'}));
+    ups.forEach(function(u,i){ var rate=[r.l1,r.l2,r.l3][i]; if(rate>0) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(u.FOUNDER_ID),ROLE:'L'+(i+1),QTY:pay,UNIT_MILLI:rate,AMOUNT_MILLI:rate*pay,GROSS_MILLI:rate*pay,TIER:''})); });
   });
   if(!out.length) return;
-  insertMany_('FC_LINES',out); out.forEach(function(l){ fcLog_(l,'CREATED','','PENDING',l.AMOUNT_PIASTERS,'SYSTEM','Order '+s_(o.ORDER_NUMBER)); });
+  insertMany_('FC_LINES',out); out.forEach(function(l){ fcLog_(l,'CREATED','','PENDING',l.AMOUNT_MILLI,'SYSTEM','Order '+s_(o.ORDER_NUMBER)); });
   fcReleaseHeld_(s_(seller.FOUNDER_ID),'SYSTEM');
   // achievements + emails
   var before=sold-out.filter(function(l){return up_(l.ROLE)==='SELLER';}).reduce(function(n,l){return n+num_(l.QTY,0);},0);
   if(before<tierN&&sold>=tierN) fcEvent_('TIER',seller.FOUNDER_ID,'🏆 A Founder just hit '+tierN+' pieces this drop!','🏆 فاوندر وصل '+tierN+' قطعة في الدروب ده!');
   var per={}; out.forEach(function(l){ (per[l.FOUNDER_ID]=per[l.FOUNDER_ID]||[]).push(l); });
-  Object.keys(per).forEach(function(fid){ var f=map[fid]; if(!f) return; var sum=per[fid].reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0), mine=up_(per[fid][0].ROLE)==='SELLER';
+  Object.keys(per).forEach(function(fid){ var f=map[fid]; if(!f) return; var sum=per[fid].reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0), mine=up_(per[fid][0].ROLE)==='SELLER';
     fcMail_(f.EMAIL,(mine?'🔥 New sale through your link: +':'💸 Your team made a sale: +')+fcEgp_(sum),
       '<h2 style="font-family:Georgia,serif;font-weight:normal;margin:0 0 6px">'+(mine?'Cha-ching! 🔥':'Your team is moving 💸')+'</h2><div style="font-size:30px;color:#f3dda4;margin:8px 0">+'+fcEgp_(sum)+'</div><p style="color:#d9c3b7">'+(mine?'A new order came through your link.':'Someone in your team just sold.')+' It is <b>pending</b> and confirms 14 days after delivery.</p><p dir="rtl" style="color:#d9c3b7">'+(mine?'مبيعة جديدة من لينكك!':'فريقك عمل مبيعة!')+' +'+fcEgp_(sum)+' — بتتأكد بعد ١٤ يوم من التسليم.</p>'+fcBtn_(cfg_('FC_DASHBOARD_URL',''),'Open my dashboard'));
   });
@@ -150,8 +164,8 @@ function fcOnCanceled_(orderId,actor){
 function fcCancelLine_(l,reason,actor,t){
   var from=up_(l.STATUS); if(['PAID','IN_PAYOUT','CANCELLED'].indexOf(from)>=0) throw err_('FC_LINE_LOCKED','This line is already '+from.toLowerCase()+' and cannot be cancelled.');
   patch_('FC_LINES',l._row,{STATUS:'CANCELLED',CANCELLED_AT:t||now_(),CANCEL_REASON:T_(s_(reason).slice(0,200)),UPDATED_AT:t||now_()});
-  fcLog_(l,'CANCELLED',from,'CANCELLED',-num_(l.AMOUNT_PIASTERS,0),actor,reason);
-  var f=find_('FC_FOUNDERS','FOUNDER_ID',l.FOUNDER_ID); if(f&&from!=='CANCELLED') fcMail_(f.EMAIL,'Order returned: '+fcEgp_(l.AMOUNT_PIASTERS)+' cancelled','<p>An order linked to you ('+s_(l.ORDER_NUMBER)+') was returned or cancelled, so '+fcEgp_(l.AMOUNT_PIASTERS)+' was removed from your pending money.</p><p dir="rtl">طلب مرتبط بيك اترجع أو اتلغى، فاتشال '+fcEgp_(l.AMOUNT_PIASTERS)+' من فلوسك المعلقة.</p>');
+  fcLog_(l,'CANCELLED',from,'CANCELLED',-num_(l.AMOUNT_MILLI,0),actor,reason);
+  var f=find_('FC_FOUNDERS','FOUNDER_ID',l.FOUNDER_ID); if(f&&from!=='CANCELLED') fcMail_(f.EMAIL,'Order returned: '+fcEgp_(l.AMOUNT_MILLI)+' cancelled','<p>An order linked to you ('+s_(l.ORDER_NUMBER)+') was returned or cancelled, so '+fcEgp_(l.AMOUNT_MILLI)+' was removed from your pending money.</p><p dir="rtl">طلب مرتبط بيك اترجع أو اتلغى، فاتشال '+fcEgp_(l.AMOUNT_MILLI)+' من فلوسك المعلقة.</p>');
   if(fcTeamLine_(l)&&from==='APPROVED') fcRecalcBracket_(s_(l.FOUNDER_ID),s_(l.DROP_ID),actor);
 }
 function fcEvent_(type,fid,en,ar){ insert_('FC_EVENTS',{EVENT_ID:uuid_('EVT'),AT:now_(),TYPE:type,FOUNDER_ID:fid||'',TEXT_EN:T_(en),TEXT_AR:T_(ar)}); }
@@ -160,7 +174,7 @@ function fcEvent_(type,fid,en,ar){ insert_('FC_EVENTS',{EVENT_ID:uuid_('EVT'),AT
  * HOURLY: 14 days passed -> READY (needs owner approval) + daily email
  * ===================================================================== */
 function fcHourly_(){
-  if(PropertiesService.getScriptProperties().getProperty('FC_SCHEMA_V2')!=='1') return;
+  if(PropertiesService.getScriptProperties().getProperty('FC_SCHEMA_V3')!=='1') return;
   withLock_(function(){
     var nowMs=Date.now(), t=now_(), moved=0;
     rows_('FC_LINES').forEach(function(l){ if(up_(l.STATUS)==='WAITING'&&ms_(l.AVAILABLE_AT)&&ms_(l.AVAILABLE_AT)<=nowMs){ patch_('FC_LINES',l._row,{STATUS:'READY',UPDATED_AT:t}); fcLog_(l,'RETURN_WINDOW_PASSED','WAITING','READY',null,'SYSTEM','Waiting for owner approval'); moved++; } });
@@ -171,9 +185,9 @@ function fcHourly_(){
 function fcDailyApprovalMail_(){
   var ready=rows_('FC_LINES').filter(function(l){return up_(l.STATUS)==='READY';}); if(!ready.length) return;
   var map=fcFounders_(), by={}; ready.forEach(function(l){ (by[l.ORDER_ID]=by[l.ORDER_ID]||[]).push(l); });
-  var total=ready.reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0);
+  var total=ready.reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0);
   var rows=Object.keys(by).map(function(oid){ var ls=by[oid], s=ls.filter(function(l){return up_(l.ROLE)==='SELLER';})[0]||ls[0], f=map[s_(s.SELLER_ID)]||{};
-    return '<tr><td style="padding:6px 0;border-bottom:1px solid #3a2a24">'+escHtml_(s.ORDER_NUMBER)+'</td><td style="border-bottom:1px solid #3a2a24">'+escHtml_(f.NAME)+' <span style="color:#d4b06a">'+escHtml_(f.LABEL)+'</span></td><td style="border-bottom:1px solid #3a2a24">'+escHtml_(ls[0].PRODUCT_NAME)+'</td><td style="text-align:right;border-bottom:1px solid #3a2a24">'+fcEgp_(ls.reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0))+'</td></tr>'; }).join('');
+    return '<tr><td style="padding:6px 0;border-bottom:1px solid #3a2a24">'+escHtml_(s.ORDER_NUMBER)+'</td><td style="border-bottom:1px solid #3a2a24">'+escHtml_(f.NAME)+' <span style="color:#d4b06a">'+escHtml_(f.LABEL)+'</span></td><td style="border-bottom:1px solid #3a2a24">'+escHtml_(ls[0].PRODUCT_NAME)+'</td><td style="text-align:right;border-bottom:1px solid #3a2a24">'+fcEgp_(ls.reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0))+'</td></tr>'; }).join('');
   var to=list_(cfg_('ADMIN_NOTIFICATION_EMAILS','')).slice(0,3).join(','); if(!to) return;
   fcMail_(to,'Founders Club: '+Object.keys(by).length+' sale(s) ready to approve','<h2 style="font-family:Georgia,serif;font-weight:normal">Ready to approve</h2><p style="color:#d9c3b7">These orders passed the 14-day return window. Nothing is paid until you approve.</p><table style="width:100%;font-size:13px;color:#f1e8dd;border-collapse:collapse">'+rows+'</table><p style="margin-top:12px">Total if approved: <b style="color:#f3dda4">'+fcEgp_(total)+'</b></p>'+fcBtn_('https://temporaryeg26-afk.github.io/order/admin.html#founders','Open approvals'));
 }
@@ -192,11 +206,11 @@ function fcDropActive_(fid,drop){
 /* Team brackets are applied LIVE, line by line, when a team sale is approved:
  * paid = bracket(team so far + this sale) - bracket(team so far), per Founder per drop.
  * So the drop never has to close first, and nothing is ever clawed back. */
-function fcTeamSoFar_(fid,dropId){ return rows_('FC_LINES').filter(function(l){ return s_(l.FOUNDER_ID)===fid&&s_(l.DROP_ID)===dropId&&fcTeamLine_(l)&&['APPROVED','IN_PAYOUT','PAID'].indexOf(up_(l.STATUS))>=0; }).reduce(function(n,l){return n+num_(l.GROSS_PIASTERS,num_(l.AMOUNT_PIASTERS,0));},0); }
+function fcTeamSoFar_(fid,dropId){ return rows_('FC_LINES').filter(function(l){ return s_(l.FOUNDER_ID)===fid&&s_(l.DROP_ID)===dropId&&fcTeamLine_(l)&&['APPROVED','IN_PAYOUT','PAID'].indexOf(up_(l.STATUS))>=0; }).reduce(function(n,l){return n+num_(l.GROSS_MILLI,num_(l.AMOUNT_MILLI,0));},0); }
 function fcApproveTeamLine_(l,actor,t){
-  var fid=s_(l.FOUNDER_ID), did=s_(l.DROP_ID), gross=num_(l.GROSS_PIASTERS,num_(l.AMOUNT_PIASTERS,0)), before=fcTeamSoFar_(fid,did);
+  var fid=s_(l.FOUNDER_ID), did=s_(l.DROP_ID), gross=num_(l.GROSS_MILLI,num_(l.AMOUNT_MILLI,0)), before=fcTeamSoFar_(fid,did);
   var pay=fcBracket_(before+gross)-fcBracket_(before);
-  patch_('FC_LINES',l._row,{STATUS:'APPROVED',GROSS_PIASTERS:gross,AMOUNT_PIASTERS:pay,APPROVED_AT:t,APPROVED_BY:actor,UPDATED_AT:t});
+  patch_('FC_LINES',l._row,{STATUS:'APPROVED',GROSS_MILLI:gross,AMOUNT_MILLI:pay,APPROVED_AT:t,APPROVED_BY:actor,UPDATED_AT:t});
   fcLog_(l,'APPROVED',up_(l.STATUS),'APPROVED',pay,actor,pay===gross?'':'Team bracket: '+fcEgp_(gross)+' → '+fcEgp_(pay)+' (team so far this drop '+fcEgp_(before)+')');
   return pay;
 }
@@ -209,11 +223,11 @@ function fcReleaseHeld_(fid,actor){
 function fcRecalcBracket_(fid,dropId,actor){
   var ls=rows_('FC_LINES').filter(function(l){ return s_(l.FOUNDER_ID)===fid&&s_(l.DROP_ID)===dropId; });
   var ok=ls.filter(function(l){ return fcTeamLine_(l)&&['APPROVED','IN_PAYOUT','PAID'].indexOf(up_(l.STATUS))>=0; });
-  var gross=ok.reduce(function(n,l){return n+num_(l.GROSS_PIASTERS,num_(l.AMOUNT_PIASTERS,0));},0), paid=ok.reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0);
-  var adj=ls.filter(function(l){return up_(l.ROLE)==='ADJ'&&fcLive_(l);}).reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0);
+  var gross=ok.reduce(function(n,l){return n+num_(l.GROSS_MILLI,num_(l.AMOUNT_MILLI,0));},0), paid=ok.reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0);
+  var adj=ls.filter(function(l){return up_(l.ROLE)==='ADJ'&&fcLive_(l);}).reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0);
   var delta=fcBracket_(gross)-paid-adj; if(!delta) return;
   var d=find_('FC_DROPS','DROP_ID',dropId)||{};
-  var l={LINE_ID:uuid_('FCL'),ORDER_ID:'',ORDER_NUMBER:'',DROP_ID:dropId,FOUNDER_ID:fid,SELLER_ID:'',ROLE:'ADJ',PRODUCT_NAME:'Team bracket correction · '+s_(d.NAME),QTY:0,UNIT_PIASTERS:0,AMOUNT_PIASTERS:delta,GROSS_PIASTERS:0,TIER:'',STATUS:'APPROVED',APPROVED_AT:now_(),APPROVED_BY:'SYSTEM',CREATED_AT:now_(),UPDATED_AT:now_()};
+  var l={LINE_ID:uuid_('FCL'),ORDER_ID:'',ORDER_NUMBER:'',DROP_ID:dropId,FOUNDER_ID:fid,SELLER_ID:'',ROLE:'ADJ',PRODUCT_NAME:'Team bracket correction · '+s_(d.NAME),QTY:0,UNIT_MILLI:0,AMOUNT_MILLI:delta,GROSS_MILLI:0,TIER:'',STATUS:'APPROVED',APPROVED_AT:now_(),APPROVED_BY:'SYSTEM',CREATED_AT:now_(),UPDATED_AT:now_()};
   insert_('FC_LINES',l); fcLog_(l,'BRACKET_CORRECTION','','APPROVED',delta,actor||'SYSTEM','After a cancelled team sale: team '+fcEgp_(gross)+' → should be paid '+fcEgp_(fcBracket_(gross)));
 }
 
@@ -297,7 +311,7 @@ function fcSaveProfile_(p){
 }
 function fcDashboard_(p){
   var s=fcSession_(p), f=s.founder, fid=s_(f.FOUNDER_ID), map=fcFounders_(), ch=fcChildren_(map), drop=fcOpenDrop_(), did=drop?s_(drop.DROP_ID):'';
-  var all=rows_('FC_LINES'), mine=all.filter(function(l){return s_(l.FOUNDER_ID)===fid;}), sum=function(a){return a.reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0);};
+  var all=rows_('FC_LINES'), mine=all.filter(function(l){return s_(l.FOUNDER_ID)===fid;}), sum=function(a){return a.reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0);};
   var inDrop=mine.filter(function(l){return s_(l.DROP_ID)===did&&fcLive_(l);});
   var by=function(role){ return sum(inDrop.filter(function(l){return up_(l.ROLE)===role;})); };
   var pieces=inDrop.filter(function(l){return up_(l.ROLE)==='SELLER';}).reduce(function(n,l){return n+num_(l.QTY,0);},0), tierN=cfgNum_('FC_TIER_PIECES',50);
@@ -311,8 +325,8 @@ function fcDashboard_(p){
   wallet.confirmed=sum(mine.filter(function(l){return up_(l.STATUS)==='APPROVED';}));
   wallet.teamOnHold=sum(mine.filter(function(l){return up_(l.STATUS)==='HELD';}));
   var d=new Date(), add=(4-d.getDay()+7)%7; var nextThu=new Date(d.getFullYear(),d.getMonth(),d.getDate()+add);
-  var sales=mine.filter(function(l){return up_(l.ROLE)!=='ADJ'||true;}).slice(-60).reverse().map(function(l){ return {order:s_(l.ORDER_NUMBER),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0),role:up_(l.ROLE),amount:fcE_(l.AMOUNT_PIASTERS),status:up_(l.STATUS),daysLeft:ms_(l.AVAILABLE_AT)?Math.max(0,Math.ceil((ms_(l.AVAILABLE_AT)-now)/86400000)):null,at:iso_(l.CREATED_AT),seller:up_(l.ROLE)==='SELLER'||up_(l.ROLE)==='ADJ'?'':s_((map[s_(l.SELLER_ID)]||{}).NAME).split(' ')[0]}; });
-  var payouts=rows_('FC_PAYOUTS').filter(function(x){return s_(x.FOUNDER_ID)===fid;}).reverse().slice(0,20).map(function(x){return {amount:fcE_(x.AMOUNT_PIASTERS),status:up_(x.STATUS),at:iso_(x.PAID_AT||x.CREATED_AT),method:s_(x.METHOD)};});
+  var sales=mine.filter(function(l){return up_(l.ROLE)!=='ADJ'||true;}).slice(-60).reverse().map(function(l){ return {order:s_(l.ORDER_NUMBER),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0),role:up_(l.ROLE),amount:fcE_(l.AMOUNT_MILLI),status:up_(l.STATUS),daysLeft:ms_(l.AVAILABLE_AT)?Math.max(0,Math.ceil((ms_(l.AVAILABLE_AT)-now)/86400000)):null,at:iso_(l.CREATED_AT),seller:up_(l.ROLE)==='SELLER'||up_(l.ROLE)==='ADJ'?'':s_((map[s_(l.SELLER_ID)]||{}).NAME).split(' ')[0]}; });
+  var payouts=rows_('FC_PAYOUTS').filter(function(x){return s_(x.FOUNDER_ID)===fid;}).reverse().slice(0,20).map(function(x){return {amount:fcE_(x.AMOUNT_MILLI),status:up_(x.STATUS),at:iso_(x.PAID_AT||x.CREATED_AT),method:s_(x.METHOD)};});
   var allSellerDrops={}; all.forEach(function(l){ if(s_(l.FOUNDER_ID)===fid&&up_(l.ROLE)==='SELLER'&&fcLive_(l)) allSellerDrops[l.DROP_ID]=(allSellerDrops[l.DROP_ID]||0)+num_(l.QTY,0); });
   var soldOutDrops={}; rows_('FC_DROPS').forEach(function(x){ if(ms_(x.SOLD_OUT_AT)) soldOutDrops[s_(x.DROP_ID)]=1; });
   var badges={first:mine.some(function(l){return up_(l.ROLE)==='SELLER'&&fcLive_(l);}),squad:l1.length>0,fifty:Object.keys(allSellerDrops).some(function(k){return allSellerDrops[k]>=tierN;}),soldout:Object.keys(allSellerDrops).some(function(k){return soldOutDrops[k];}),owner:bool_(f.LINK_ACTIVE,false)};
@@ -365,7 +379,7 @@ function w_fcCreateFounder_(p,sess){
 }
 function fcAdminRow_(f,extra){ extra=extra||{}; return {id:s_(f.FOUNDER_ID),label:s_(f.LABEL),code:s_(f.CODE),name:s_(f.NAME),phone:s_(f.PHONE),email:s_(f.EMAIL),sponsorId:s_(f.SPONSOR_ID),status:up_(f.STATUS),owner:bool_(f.LINK_ACTIVE,false),ownerSource:s_(f.OWNER_SOURCE),wallet:s_(f.WALLET_METHOD)?(s_(f.WALLET_METHOD)+' · '+s_(f.WALLET_NUMBER)):'',walletName:s_(f.WALLET_NAME),created:iso_(f.CREATED_AT),notes:s_(f.NOTES),team:extra.team||0,direct:extra.direct||0,pieces:extra.pieces||0,balance:extra.balance||0,returns:extra.returns||0,rank:extra.rank||'SELLER'}; }
 function fcBalances_(){ var b={}, lines={};
-  rows_('FC_LINES').forEach(function(l){ if(up_(l.STATUS)!=='APPROVED') return; var k=s_(l.FOUNDER_ID); b[k]=(b[k]||0)+num_(l.AMOUNT_PIASTERS,0); (lines[k]=lines[k]||[]).push(l); }); return {sum:b,lines:lines}; }
+  rows_('FC_LINES').forEach(function(l){ if(up_(l.STATUS)!=='APPROVED') return; var k=s_(l.FOUNDER_ID); b[k]=(b[k]||0)+num_(l.AMOUNT_MILLI,0); (lines[k]=lines[k]||[]).push(l); }); return {sum:b,lines:lines}; }
 function r_fcOverview_(p,sess){
   fcEnsure_();
   var map=fcFounders_(), ch=fcChildren_(map), drop=fcOpenDrop_(), did=drop?s_(drop.DROP_ID):'', lines=rows_('FC_LINES'), bal=fcBalances_().sum, soldBy={}, cnt={}, ret={};
@@ -375,12 +389,12 @@ function r_fcOverview_(p,sess){
   var ready=lines.filter(function(l){return up_(l.STATUS)==='READY';}), byO={};
   ready.forEach(function(l){ var k=s_(l.ORDER_ID); if(!byO[k]) byO[k]={orderId:k,order:s_(l.ORDER_NUMBER),seller:'',sellerLabel:'',sellerOwner:true,delivered:iso_(l.DELIVERED_AT),items:{},lines:[]}; var o=byO[k], f=map[s_(l.FOUNDER_ID)]||{};
     if(up_(l.ROLE)==='SELLER'){ o.seller=s_(f.NAME); o.sellerLabel=s_(f.LABEL); o.sellerOwner=bool_(f.LINK_ACTIVE,false); o.items[s_(l.ORDER_ITEM_ID)+s_(l.TIER)]=s_(l.PRODUCT_NAME)+' ×'+num_(l.QTY,0); }
-    o.lines.push({id:s_(l.LINE_ID),role:up_(l.ROLE),name:s_(f.NAME),label:s_(f.LABEL),amount:fcE_(l.AMOUNT_PIASTERS),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0)}); });
+    o.lines.push({id:s_(l.LINE_ID),role:up_(l.ROLE),name:s_(f.NAME),label:s_(f.LABEL),amount:fcE_(l.AMOUNT_MILLI),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0)}); });
   var approvals=Object.keys(byO).map(function(k){ var o=byO[k]; o.items=Object.keys(o.items).map(function(x){return o.items[x];}).join(', '); o.total=o.lines.reduce(function(n,l){return n+l.amount;},0); return o; });
   var top=founders.slice().sort(function(a,b){return b.pieces-a.pieces;}).filter(function(f){return f.pieces>0;}).slice(0,3);
   var linkSales=lines.filter(function(l){return up_(l.ROLE)==='SELLER'&&s_(l.DROP_ID)===did&&fcLive_(l);}), pcs=linkSales.reduce(function(n,l){return n+num_(l.QTY,0);},0);
   var orderIds={}; linkSales.forEach(function(l){orderIds[s_(l.ORDER_ID)]=1;}); var revenue=0; Object.keys(orderIds).forEach(function(id){ var o=find_('ORDERS','ORDER_ID',id); if(o) revenue+=num_(o.TOTAL,0)-num_(o.DELIVERY_FEE,0); });
-  var comm=lines.filter(function(l){return s_(l.DROP_ID)===did&&fcLive_(l)&&up_(l.ROLE)!=='ADJ';}).reduce(function(n,l){return n+num_(l.AMOUNT_PIASTERS,0);},0);
+  var comm=lines.filter(function(l){return s_(l.DROP_ID)===did&&fcLive_(l)&&up_(l.ROLE)!=='ADJ';}).reduce(function(n,l){return n+num_(l.AMOUNT_MILLI,0);},0);
   var payable=Object.keys(bal).reduce(function(n,k){ return n+(bal[k]>=fcP_(cfgNum_('FC_MIN_PAYOUT_EGP',200))?bal[k]:0); },0);
   return {founders:founders,approvals:approvals,top:top,drop:drop?{id:did,name:s_(drop.NAME),status:up_(drop.STATUS),started:iso_(drop.STARTED_AT),soldOut:iso_(drop.SOLD_OUT_AT)}:null,
     kpi:{founders:founders.length,linkPieces:pcs,waiting:approvals.length,payable:fcE_(payable),commissionPct:revenue?Math.round(1000*fcE_(comm)/revenue)/10:0},
@@ -391,8 +405,8 @@ function r_fcFounder_(p,sess){
   fcEnsure_(); var f=find_('FC_FOUNDERS','FOUNDER_ID',p.id); if(!f) throw err_('FC_NOT_FOUND','Founder not found.');
   var map=fcFounders_(), lines=rows_('FC_LINES').filter(function(l){return s_(l.FOUNDER_ID)===s_(f.FOUNDER_ID);}).reverse().slice(0,200);
   return {founder:fcAdminRow_(f,{}),sponsor:f.SPONSOR_ID?fcAdminRow_(map[s_(f.SPONSOR_ID)]||{},{}):null,
-    lines:lines.map(function(l){return {id:s_(l.LINE_ID),order:s_(l.ORDER_NUMBER),role:up_(l.ROLE),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0),amount:fcE_(l.AMOUNT_PIASTERS),status:up_(l.STATUS),at:iso_(l.CREATED_AT),drop:s_(l.DROP_ID),reason:s_(l.CANCEL_REASON)};}),
-    ledger:rows_('FC_LEDGER').filter(function(x){return s_(x.FOUNDER_ID)===s_(f.FOUNDER_ID)||s_(x.NOTE).indexOf(s_(f.FOUNDER_ID))>=0;}).slice(-80).reverse().map(function(x){return {at:iso_(x.AT),event:s_(x.EVENT),from:s_(x.FROM_STATUS),to:s_(x.TO_STATUS),amount:fcE_(x.AMOUNT_PIASTERS),actor:s_(x.ACTOR),note:s_(x.NOTE)};})};
+    lines:lines.map(function(l){return {id:s_(l.LINE_ID),order:s_(l.ORDER_NUMBER),role:up_(l.ROLE),product:s_(l.PRODUCT_NAME),qty:num_(l.QTY,0),amount:fcE_(l.AMOUNT_MILLI),status:up_(l.STATUS),at:iso_(l.CREATED_AT),drop:s_(l.DROP_ID),reason:s_(l.CANCEL_REASON)};}),
+    ledger:rows_('FC_LEDGER').filter(function(x){return s_(x.FOUNDER_ID)===s_(f.FOUNDER_ID)||s_(x.NOTE).indexOf(s_(f.FOUNDER_ID))>=0;}).slice(-80).reverse().map(function(x){return {at:iso_(x.AT),event:s_(x.EVENT),from:s_(x.FROM_STATUS),to:s_(x.TO_STATUS),amount:fcE_(x.AMOUNT_MILLI),actor:s_(x.ACTOR),note:s_(x.NOTE)};})};
 }
 function w_fcUpdateFounder_(p,sess){
   fcEnsure_(); var f=find_('FC_FOUNDERS','FOUNDER_ID',p.id); if(!f) throw err_('FC_NOT_FOUND','Founder not found.'); var patch={UPDATED_AT:now_()}, note=[];
@@ -435,7 +449,7 @@ function w_fcApprove_(p,sess){
     if(fcTeamLine_(l)){
       if(!fcDropActive_(s_(l.FOUNDER_ID),find_('FC_DROPS','DROP_ID',l.DROP_ID))){ patch_('FC_LINES',l._row,{STATUS:'HELD',APPROVED_AT:t,APPROVED_BY:s_(sess.adminId),UPDATED_AT:t}); fcLog_(l,'HELD','READY','HELD',null,who,'Approved, held until this Founder makes 1 sale or purchase this drop'); held++; return; }
       amt=fcApproveTeamLine_(l,who,t);
-    } else { patch_('FC_LINES',l._row,{STATUS:'APPROVED',APPROVED_AT:t,APPROVED_BY:s_(sess.adminId),UPDATED_AT:t}); fcLog_(l,'APPROVED','READY','APPROVED',null,who,''); amt=num_(l.AMOUNT_PIASTERS,0); }
+    } else { patch_('FC_LINES',l._row,{STATUS:'APPROVED',APPROVED_AT:t,APPROVED_BY:s_(sess.adminId),UPDATED_AT:t}); fcLog_(l,'APPROVED','READY','APPROVED',null,who,''); amt=num_(l.AMOUNT_MILLI,0); }
     done++; per[s_(l.FOUNDER_ID)]=(per[s_(l.FOUNDER_ID)]||0)+amt; });
   Object.keys(per).forEach(function(fid){ var f=map[fid]; if(f) fcMail_(f.EMAIL,'✓ Confirmed: '+fcEgp_(per[fid])+' is yours','<h2 style="font-family:Georgia,serif;font-weight:normal">Confirmed ✓</h2><div style="font-size:28px;color:#f3dda4">'+fcEgp_(per[fid])+'</div><p style="color:#d9c3b7">The return window passed and TEMPORARY™ approved it. It goes into the next Thursday payout.</p><p dir="rtl">اتأكدت ✓ وهتنزل في قبض يوم الخميس.</p>'+fcBtn_(cfg_('FC_DASHBOARD_URL',''),'Open my dashboard')); });
   audit_('ADMIN',sess.adminId,'FC_APPROVED','FC_LINES',String(done),null,{lines:done},null);
@@ -477,12 +491,12 @@ function w_fcCloseDrop_(p,sess){
 }
 function r_fcPayouts_(){ fcEnsure_(); var map=fcFounders_(), b=fcBalances_(), min=fcP_(cfgNum_('FC_MIN_PAYOUT_EGP',200));
   var due=Object.keys(b.sum).filter(function(k){return b.sum[k]>0;}).map(function(k){ var f=map[k]||{}; return {id:k,label:s_(f.LABEL),name:s_(f.NAME),amount:fcE_(b.sum[k]),eligible:b.sum[k]>=min&&!!s_(f.WALLET_METHOD),wallet:s_(f.WALLET_METHOD)?s_(f.WALLET_METHOD)+' · '+s_(f.WALLET_NUMBER):'',walletName:s_(f.WALLET_NAME),status:up_(f.STATUS)}; });
-  return {due:due,min:fcE_(min),payouts:rows_('FC_PAYOUTS').slice(-200).reverse().map(function(x){return {id:s_(x.PAYOUT_ID),name:s_(x.NAME),phone:s_(x.PHONE),method:s_(x.METHOD),wallet:s_(x.WALLET),walletName:s_(x.WALLET_NAME),amount:fcE_(x.AMOUNT_PIASTERS),status:up_(x.STATUS),created:iso_(x.CREATED_AT),paid:iso_(x.PAID_AT),ref:s_(x.REFERENCE)};})}; }
+  return {due:due,min:fcE_(min),payouts:rows_('FC_PAYOUTS').slice(-200).reverse().map(function(x){return {id:s_(x.PAYOUT_ID),name:s_(x.NAME),phone:s_(x.PHONE),method:s_(x.METHOD),wallet:s_(x.WALLET),walletName:s_(x.WALLET_NAME),amount:fcE_(x.AMOUNT_MILLI),status:up_(x.STATUS),created:iso_(x.CREATED_AT),paid:iso_(x.PAID_AT),ref:s_(x.REFERENCE)};})}; }
 function w_fcBuildPayout_(p,sess){
   fcEnsure_(); var map=fcFounders_(), b=fcBalances_(), min=fcP_(cfgNum_('FC_MIN_PAYOUT_EGP',200)), t=now_(), made=[];
   Object.keys(b.sum).forEach(function(fid){ var f=map[fid]; if(!f||up_(f.STATUS)!=='ACTIVE'||!s_(f.WALLET_METHOD)||b.sum[fid]<min) return;
     var id=uuid_('FPO'), ls=b.lines[fid];
-    insert_('FC_PAYOUTS',{PAYOUT_ID:id,FOUNDER_ID:fid,NAME:s_(f.NAME),PHONE:s_(f.PHONE),METHOD:s_(f.WALLET_METHOD),WALLET:s_(f.WALLET_NUMBER),WALLET_NAME:s_(f.WALLET_NAME),AMOUNT_PIASTERS:b.sum[fid],STATUS:'READY',LINE_IDS:ls.map(function(l){return s_(l.LINE_ID);}).join(','),CREATED_AT:t,CREATED_BY:s_(sess.adminId)});
+    insert_('FC_PAYOUTS',{PAYOUT_ID:id,FOUNDER_ID:fid,NAME:s_(f.NAME),PHONE:s_(f.PHONE),METHOD:s_(f.WALLET_METHOD),WALLET:s_(f.WALLET_NUMBER),WALLET_NAME:s_(f.WALLET_NAME),AMOUNT_MILLI:Math.round(b.sum[fid]/10)*10,STATUS:'READY',LINE_IDS:ls.map(function(l){return s_(l.LINE_ID);}).join(','),CREATED_AT:t,CREATED_BY:s_(sess.adminId)});
     ls.forEach(function(l){ patch_('FC_LINES',l._row,{STATUS:'IN_PAYOUT',PAYOUT_ID:id,UPDATED_AT:t}); fcLog_(l,'IN_PAYOUT','APPROVED','IN_PAYOUT',null,'ADMIN '+s_(sess.adminId),id); });
     made.push(id); });
   return {created:made.length,noRevision:true};
@@ -492,7 +506,7 @@ function w_fcMarkPaid_(p,sess){
   rows_('FC_PAYOUTS').forEach(function(x){ if(!ids[s_(x.PAYOUT_ID)]||up_(x.STATUS)!=='READY') return;
     patch_('FC_PAYOUTS',x._row,{STATUS:'PAID',PAID_AT:t,PAID_BY:s_(sess.adminId),REFERENCE:T_(s_(p.reference).slice(0,80))}); n++;
     rows_('FC_LINES').forEach(function(l){ if(s_(l.PAYOUT_ID)===s_(x.PAYOUT_ID)&&up_(l.STATUS)==='IN_PAYOUT'){ patch_('FC_LINES',l._row,{STATUS:'PAID',PAID_AT:t,UPDATED_AT:t}); fcLog_(l,'PAID','IN_PAYOUT','PAID',null,'ADMIN '+s_(sess.adminId),s_(x.PAYOUT_ID)); } });
-    var f=map[s_(x.FOUNDER_ID)]; if(f) fcMail_(f.EMAIL,'💸 Payday: '+fcEgp_(x.AMOUNT_PIASTERS)+' sent','<h2 style="font-family:Georgia,serif;font-weight:normal">Payday 💸</h2><div style="font-size:30px;color:#f3dda4">'+fcEgp_(x.AMOUNT_PIASTERS)+'</div><p style="color:#d9c3b7">Sent to your '+escHtml_(s_(x.METHOD).replace('_',' '))+' ('+escHtml_(s_(x.WALLET).slice(-4))+'). Keep going, the next drop is yours.</p><p dir="rtl">فلوسك اتبعتت 💸</p>'+fcBtn_(cfg_('FC_DASHBOARD_URL',''),'Open my dashboard'));
+    var f=map[s_(x.FOUNDER_ID)]; if(f) fcMail_(f.EMAIL,'💸 Payday: '+fcEgp_(x.AMOUNT_MILLI)+' sent','<h2 style="font-family:Georgia,serif;font-weight:normal">Payday 💸</h2><div style="font-size:30px;color:#f3dda4">'+fcEgp_(x.AMOUNT_MILLI)+'</div><p style="color:#d9c3b7">Sent to your '+escHtml_(s_(x.METHOD).replace('_',' '))+' ('+escHtml_(s_(x.WALLET).slice(-4))+'). Keep going, the next drop is yours.</p><p dir="rtl">فلوسك اتبعتت 💸</p>'+fcBtn_(cfg_('FC_DASHBOARD_URL',''),'Open my dashboard'));
   });
   return {paid:n,noRevision:true};
 }
