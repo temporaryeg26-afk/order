@@ -45,7 +45,7 @@ function TEMPORARY_FC_SETUP(){
   withLock_(function(){
     if(!rows_('FC_RATES').length) fcSeedRates_();
     if(!rows_('FC_DROPS').length) insert_('FC_DROPS',{DROP_ID:'DROP-02',NAME:'Drop 02',STATUS:'OPEN',STARTED_AT:now_(),RATES_JSON:JSON.stringify(fcRateMap_())});
-    var defs={FC_LINK_DAYS:'7',FC_RETURN_DAYS:'14',FC_MIN_PAYOUT_EGP:'200',FC_TIER_PIECES:'50',FC_MAX_PIECES_PER_BUYER:'5',FC_BRACKET_1_EGP:'50000',FC_BRACKET_2_EGP:'150000',FC_BRACKET_PCT_1:'100',FC_BRACKET_PCT_2:'50',FC_BRACKET_PCT_3:'30',FC_SOLDOUT_WAIVE_HOURS:'24',FC_SHOUTOUTS:'TRUE',FC_DASHBOARD_URL:'https://temporaryeg26-afk.github.io/order/founders.html',FC_LINK_BASE:'https://temporaryeg26-afk.github.io/order/?fc='};
+    var defs={FC_LINK_DAYS:'7',FC_RETURN_DAYS:'14',FC_MIN_PAYOUT_EGP:'200',FC_TIER_PIECES:'50',FC_BRACKET_1_EGP:'50000',FC_BRACKET_2_EGP:'150000',FC_BRACKET_PCT_1:'100',FC_BRACKET_PCT_2:'50',FC_BRACKET_PCT_3:'30',FC_SOLDOUT_WAIVE_HOURS:'24',FC_SHOUTOUTS:'TRUE',FC_DASHBOARD_URL:'https://temporaryeg26-afk.github.io/order/founders.html',FC_LINK_BASE:'https://temporaryeg26-afk.github.io/order/?fc='};
     Object.keys(defs).forEach(function(k){ if(!find_('CONFIG','KEY',k)) setCfg_(k,defs[k],'Founders Club'); });
   });
   console.log('Founders Club ready. Sheets: '+Object.keys(FC_SCHEMA).join(', '));
@@ -110,21 +110,17 @@ function fcOnConfirmed_(orderId){
     fcFlag_('SELF_REFERRAL',seller.FOUNDER_ID,orderId,'Buyer matches the Founder (phone/email/address). No commission.'); return; }
   var drop=fcOpenDrop_(), dropId=drop?s_(drop.DROP_ID):'', rates=fcDropRates_(drop), t=now_();
   var items=where_('ORDER_ITEMS','ORDER_ID',orderId), lines=rows_('FC_LINES');
-  // Max pieces per buyer per drop (pieces above the cap earn nothing)
-  var cap=cfgNum_('FC_MAX_PIECES_PER_BUYER',5), buyerOrders={}; rows_('ORDERS').forEach(function(x){ if(fcPhone_(x.PHONE)===buyerPhone) buyerOrders[s_(x.ORDER_ID)]=1; });
-  var buyerUsed=lines.filter(function(l){ return buyerOrders[s_(l.ORDER_ID)]&&s_(l.DROP_ID)===dropId&&up_(l.ROLE)==='SELLER'&&fcLive_(l); }).reduce(function(n,l){return n+num_(l.QTY,0);},0);
   var sold=lines.filter(function(l){ return s_(l.FOUNDER_ID)===s_(seller.FOUNDER_ID)&&up_(l.ROLE)==='SELLER'&&s_(l.DROP_ID)===dropId&&fcLive_(l); }).reduce(function(n,l){return n+num_(l.QTY,0);},0);
-  var tierN=cfgNum_('FC_TIER_PIECES',50), ups=fcUplines_(seller.FOUNDER_ID,map), out=[], capHit=false;
+  var tierN=cfgNum_('FC_TIER_PIECES',50), ups=fcUplines_(seller.FOUNDER_ID,map), out=[];
   items.forEach(function(it){
     var r=rates[s_(it.PRODUCT_ID)]; if(!r) return;
-    var q=Math.floor(num_(it.QUANTITY,1)), room=Math.max(0,cap-buyerUsed), pay=Math.min(q,room); if(pay<q) capHit=true; buyerUsed+=pay; if(!pay) return;
+    var pay=Math.floor(num_(it.QUANTITY,1)); if(!pay) return;
     var lo=Math.max(0,Math.min(pay,tierN-sold)), hi=pay-lo; sold+=pay;
     var base={ORDER_ID:orderId,ORDER_NUMBER:s_(o.ORDER_NUMBER),ORDER_ITEM_ID:s_(it.ORDER_ITEM_ID),DROP_ID:dropId,SELLER_ID:s_(seller.FOUNDER_ID),PRODUCT_ID:s_(it.PRODUCT_ID),PRODUCT_NAME:s_(it.PRODUCT_NAME),STATUS:'PENDING',CREATED_AT:t,UPDATED_AT:t};
     if(lo) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:lo,UNIT_PIASTERS:r.s1,AMOUNT_PIASTERS:r.s1*lo,TIER:'1-'+tierN}));
     if(hi) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(seller.FOUNDER_ID),ROLE:'SELLER',QTY:hi,UNIT_PIASTERS:r.s2,AMOUNT_PIASTERS:r.s2*hi,TIER:(tierN+1)+'+'}));
     ups.forEach(function(u,i){ var rate=[r.l1,r.l2,r.l3][i]; if(rate>0) out.push(Object.assign({},base,{LINE_ID:uuid_('FCL'),FOUNDER_ID:s_(u.FOUNDER_ID),ROLE:'L'+(i+1),QTY:pay,UNIT_PIASTERS:rate,AMOUNT_PIASTERS:rate*pay,GROSS_PIASTERS:rate*pay,TIER:''})); });
   });
-  if(capHit) fcFlag_('BUYER_CAP',seller.FOUNDER_ID,orderId,'Buyer passed '+cap+' pieces in this drop; extra pieces earn no commission.');
   if(!out.length) return;
   insertMany_('FC_LINES',out); out.forEach(function(l){ fcLog_(l,'CREATED','','PENDING',l.AMOUNT_PIASTERS,'SYSTEM','Order '+s_(o.ORDER_NUMBER)); });
   fcReleaseHeld_(s_(seller.FOUNDER_ID),'SYSTEM');
