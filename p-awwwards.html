@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>TEMPORARY™ · Preview · build-awwwards-quality-sites</title>
+<!-- Direction: "The last 200." Visual thesis: the artwork is the hero, lit like an object in a dark room.
+     Type: Cormorant Garamond display + Syne labels. Colour: espresso night, burgundy light, bone type, one gold.
+     Motion: GSAP + ScrollTrigger, Lenis as the only smooth-scroll engine. No Three.js: the artwork carries depth.
+     Assets: TEMPORARY's own artwork files, product mockups and ambassador clips. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Syne:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#120A0B;--wine:#4A1825;--bone:#F1E8DD;--mute:#B9A497;--gold:#D2AE6C;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{background:var(--night);color:var(--bone);font:400 16px/1.6 Syne,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.tag{position:fixed;right:12px;bottom:12px;z-index:90;font-size:11px;background:var(--gold);color:var(--night);padding:7px 12px;border-radius:999px;font-weight:600}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:80;opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{position:fixed;inset:0 0 auto;z-index:60;display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,4vw,48px);mix-blend-mode:difference;font-size:13px;font-weight:500}
+header b{letter-spacing:.08em;font-size:15px}header nav{display:flex;gap:26px}
+.d{font-family:'Cormorant Garamond',serif;font-weight:400;letter-spacing:-.02em}
+.w{display:inline-block;overflow:hidden;vertical-align:top}.w>span{display:inline-block}
+/* hero */
+.hero{position:relative;height:100svh;display:grid;place-items:center;overflow:hidden}
+.light{position:absolute;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(circle,rgba(110,30,48,.9),rgba(74,24,37,.35) 45%,transparent 70%);filter:blur(10px)}
+.hero .obj{position:relative;width:min(44vh,70vw);z-index:1;filter:drop-shadow(0 50px 70px rgba(0,0,0,.6))}
+.hero h1{position:absolute;z-index:2;inset:auto 0 9vh;text-align:center;font-size:clamp(52px,9vw,150px);line-height:.9}
+.hero h1 em{color:var(--gold)}
+.hero .cta{position:absolute;z-index:3;bottom:3.5vh;left:50%;translate:-50% 0;display:flex;gap:16px;align-items:center;font-size:13px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 28px;border-radius:999px;background:var(--bone);color:var(--night);font-weight:600;font-size:14px;position:relative;overflow:hidden;transition:translate .45s var(--e),box-shadow .45s var(--e)}
+.btn:hover{translate:0 -2px;box-shadow:0 16px 40px -10px rgba(210,174,108,.5)}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+/* statement */
+.stmt{padding:24vh clamp(20px,7vw,110px);font-size:clamp(34px,5.2vw,86px);line-height:1.05;max-width:1500px}
+.stmt .dim{color:rgba(241,232,221,.2);transition:color .2s}
+/* pinned designs */
+.pin{position:relative;height:100svh;overflow:hidden;background:var(--wine)}
+.pin .art{position:absolute;top:50%;left:50%;width:min(52vh,72vw);translate:-50% -50%;filter:drop-shadow(0 40px 60px rgba(0,0,0,.5))}
+.pin .art.b{opacity:0}
+.pin .cap{position:absolute;left:clamp(20px,6vw,90px);bottom:9vh;max-width:420px}
+.pin .cap h2{font-size:clamp(46px,6vw,96px);line-height:.95}.pin .cap h2 em{color:var(--gold)}
+.pin .cap p{color:#DCC6B7;margin-top:14px}
+.pin .cap.b{opacity:0}
+.pin .price{position:absolute;right:clamp(20px,6vw,90px);top:14vh;text-align:right;font-size:13px;color:#DCC6B7}.pin .price b{display:block;font:400 clamp(30px,3vw,48px)/1.1 'Cormorant Garamond',serif;color:var(--bone)}
+.pin .count{position:absolute;right:clamp(20px,6vw,90px);bottom:9vh;font:400 clamp(70px,10vw,170px)/.8 'Cormorant Garamond',serif;color:rgba(241,232,221,.12)}
+/* craft */
+.craft{display:grid;grid-template-columns:1fr 1fr;gap:6vw;padding:20vh clamp(20px,7vw,110px);align-items:center}
+.craft .ph{aspect-ratio:4/5;max-width:440px;overflow:hidden;border-radius:2px}.craft .ph img{width:100%;height:120%;object-fit:cover}
+.craft h2{font-size:clamp(40px,5vw,80px);line-height:1}
+.facts{margin-top:40px;border-top:1px solid rgba(241,232,221,.18)}
+.facts div{display:flex;justify-content:space-between;gap:20px;padding:20px 0;border-bottom:1px solid rgba(241,232,221,.18);font-size:15px;color:var(--mute)}.facts b{font:400 26px/1 'Cormorant Garamond',serif;color:var(--bone)}
+/* films */
+.films{padding:0 clamp(20px,4vw,48px) 20vh;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(12px,2vw,24px);align-items:end}
+.films figure{position:relative;overflow:hidden;border-radius:2px;background:#000}.films figure:first-child{aspect-ratio:4/5}.films figure:last-child{aspect-ratio:3/4}
+.films video{width:100%;height:100%;object-fit:cover;scale:1.15}
+.films figcaption{position:absolute;left:18px;bottom:16px;font-size:13px}.films figcaption b{display:block;font:400 32px/1 'Cormorant Garamond',serif}
+/* end */
+.end{min-height:90svh;display:grid;place-items:center;text-align:center;padding:10vh 20px;background:radial-gradient(circle at 50% 60%,#5a1f2c,#120A0B 65%)}
+.end h2{font-size:clamp(54px,9vw,160px);line-height:.88}.end p{color:var(--mute);margin:24px 0 34px}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:30px clamp(20px,4vw,48px);font-size:13px;color:var(--mute);border-top:1px solid rgba(241,232,221,.1)}
+@media(max-width:760px){header nav{display:none}.hero .obj{width:58vw;margin-top:-18vh}.hero h1{bottom:19vh;font-size:13vw}.hero .cta{flex-direction:column;gap:8px;bottom:4vh}.craft,.films{grid-template-columns:1fr}.pin .price{top:12vh}.pin .count{display:none}}
+@media (prefers-reduced-motion:reduce){.pin .art.b,.pin .cap.b{opacity:1;position:relative}}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div><div class="tag">Preview · build-awwwards-quality-sites skill</div>
+<header><b>TEMPORARY™</b><nav aria-label="Main"><a href="#designs">Designs</a><a href="#craft">Craft</a><a href="#end">Shop</a></nav></header>
+
+<section class="hero" aria-label="Intro">
+ <div class="light" aria-hidden="true"></div>
+ <img class="obj" src="designs/Keep it real-w640.webp" alt="Keep it real artwork">
+ <h1 class="d split">Everything is <em>temporary.</em></h1>
+ <div class="cta"><a class="btn" href="#designs">Discover the drop →</a><span>200 of each design</span></div>
+</section>
+
+<p class="stmt d" id="stmt">Two designs. Two hundred of each. When they are gone, they go into the archive, and we never make them again.</p>
+
+<section class="pin" id="designs" aria-label="The two designs">
+ <img class="art a" src="designs/Keep it real-w640.webp" alt="Keep it real artwork">
+ <img class="art b" src="designs/Too SMART-w640.webp" alt="Too SMART for this world artwork">
+ <div class="price"><span>Hoodie</span><b>EGP 1,900</b><span>Crewneck</span><b>EGP 1,700</b></div>
+ <div class="cap a"><h2 class="d">Keep it <em>real.</em></h2><p>Stay true in a world that keeps shifting.</p></div>
+ <div class="cap b"><h2 class="d">Too <em>smart</em> for this world.</h2><p>A mind that sees more, in a world that sees less.</p></div>
+ <div class="count d" aria-hidden="true">200</div>
+</section>
+
+<section class="craft" id="craft">
+ <div class="ph"><img src="assets/maison/hero-05.webp" alt="The embroidered TEMPORARY patch" loading="lazy"></div>
+ <div><h2 class="d split">Made to outlast the drop.</h2>
+  <div class="facts"><div><span>Fabric</span><b>100% Melton cotton</b></div><div><span>Weight</span><b>380 g/m²</b></div><div><span>Build</span><b>Side-seamed, double-needle</b></div><div><span>Made</span><b>To order, in Cairo</b></div></div></div>
+</section>
+
+<section class="films" aria-label="Ambassadors">
+ <figure><video src="assets/ivory/amb/carolina-short.mp4" poster="assets/ivory/amb/carolina-short.webp" muted loop playsinline preload="none"></video><figcaption><b>Carolina</b>Hoodie, size L</figcaption></figure>
+ <figure><video src="assets/ivory/amb/tarek-short.mp4" poster="assets/ivory/amb/tarek-short.webp" muted loop playsinline preload="none"></video><figcaption><b>Tarek</b>Crewneck, size L</figcaption></figure>
+</section>
+
+<section class="end" id="end"><div><h2 class="d split">Own the moment.</h2><p>Delivered within up to 8 working days · Free delivery when you pay online</p><a class="btn" href="#">Shop Drop 01 →</a></div></section>
+<footer><span>© 2026 TEMPORARY™ · Cairo</span><span>Verify a piece · Policies · Size guide</span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(()=>{if(!window.gsap)return;gsap.registerPlugin(ScrollTrigger);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// split headings word by word, keeping an accessible unsplit name
+document.querySelectorAll(".split").forEach(h=>{h.setAttribute("aria-label",h.textContent.trim());const walk=n=>[...n.childNodes].map(c=>c.nodeType===3?c.textContent.split(/(\s+)/).map(t=>t.trim()?`<span class="w" aria-hidden="true"><span>${t}</span></span>`:t).join(""):(c.innerHTML=walk(c),c.outerHTML)).join("");h.innerHTML=walk(h)});
+if(reduce)return;
+const lenis=new Lenis({lerp:.09});lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{const id=a.getAttribute("href");if(id.length>1){e.preventDefault();lenis.scrollTo(id,{duration:1.4})}}));
+// hero intro
+const tl=gsap.timeline({defaults:{ease:"expo.out"}});
+tl.from(".light",{scale:.6,opacity:0,duration:2}).from(".hero .obj",{y:80,opacity:0,scale:.92,duration:1.6},"<.1").from(".hero h1 .w>span",{yPercent:110,duration:1.2,stagger:.06},"<.3").from(".hero .cta",{opacity:0,y:20,duration:1},"<.4");
+gsap.to(".hero .obj",{yPercent:-18,rotate:-4,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:true}});
+gsap.to(".light",{scale:1.3,opacity:.4,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:true}});
+// statement: words light up as you read
+const st=document.getElementById("stmt");st.innerHTML=st.textContent.split(" ").map(w=>`<span class="dim">${w}</span>`).join(" ");
+gsap.to("#stmt .dim",{color:"#F1E8DD",stagger:.1,ease:"none",scrollTrigger:{trigger:st,start:"top 75%",end:"bottom 45%",scrub:true}});
+// pinned designs: art A hands over to art B
+const p=gsap.timeline({scrollTrigger:{trigger:".pin",start:"top top",end:"+=180%",scrub:1,pin:true}});
+p.to(".pin .art.a",{rotate:-8,scale:.85,opacity:0,duration:1}).to(".pin .cap.a",{opacity:0,y:-30,duration:.6},"<").fromTo(".pin .art.b",{rotate:8,scale:.85,opacity:0},{rotate:0,scale:1,opacity:1,duration:1},"<.3").fromTo(".pin .cap.b",{opacity:0,y:30},{opacity:1,y:0,duration:.6},"<.4").to(".pin",{backgroundColor:"#5E2330",duration:1},0);
+// section reveals
+document.querySelectorAll(".split").forEach(h=>{if(h.closest(".hero"))return;gsap.from(h.querySelectorAll(".w>span"),{yPercent:110,duration:1.1,stagger:.05,ease:"expo.out",scrollTrigger:{trigger:h,start:"top 82%"}})});
+gsap.from(".facts div",{opacity:0,y:24,stagger:.08,duration:.9,ease:"expo.out",scrollTrigger:{trigger:".facts",start:"top 80%"}});
+gsap.to(".craft .ph img",{yPercent:-15,ease:"none",scrollTrigger:{trigger:".craft",start:"top bottom",end:"bottom top",scrub:true}});
+document.querySelectorAll(".films video").forEach(v=>{gsap.to(v,{scale:1,ease:"none",scrollTrigger:{trigger:v,start:"top bottom",end:"bottom top",scrub:true}});ScrollTrigger.create({trigger:v,start:"top 80%",end:"bottom 20%",onToggle:s=>s.isActive?v.play().catch(()=>{}):v.pause()})});
+addEventListener("load",()=>ScrollTrigger.refresh());
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>TEMPORARY™ · Preview · ui-ux-pro-max</title>
+<!-- From the ui-ux-pro-max design system for "luxury streetwear fashion ecommerce":
+     Cormorant (display) + Montserrat (body); primary #1C1917, accent bronze #A16207, background #FAFAF9.
+     Pattern: showcase with a clear hierarchy, CTA in the hero (sticky), after features and at the bottom.
+     Rules applied: 44px+ tap targets, 4.5:1 contrast, visible labels, SVG icons, reduced-motion respected. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#1C1917;--secondary:#44403C;--accent:#A16207;--bg:#FAFAF9;--card:#FFFFFF;--muted:#EFEBE7;--mfg:#57534E;--border:#D6D3D1;--wine:#5A1F2C;--r:4px;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--primary);font:400 16px/1.6 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tag{position:fixed;right:12px;bottom:80px;z-index:90;font-size:11px;background:var(--primary);color:#fff;padding:7px 12px;border-radius:999px}
+.w{max-width:1240px;margin:0 auto;padding:0 24px}
+.d{font-family:Cormorant,serif;font-weight:600;letter-spacing:-.01em}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:var(--r);font-weight:600;font-size:14px;transition:background .25s,transform .25s var(--e)}
+.btn:active{transform:scale(.98)}
+.b-pri{background:var(--primary);color:#fff}.b-pri:hover{background:#000}
+.b-acc{background:var(--accent);color:#fff}.b-acc:hover{background:#854D0E}
+.b-out{border:1px solid var(--primary)}.b-out:hover{background:var(--muted)}
+/* announcement + header */
+.ann{background:var(--wine);color:#F5EDE4;text-align:center;font-size:13px;padding:9px 16px}
+header{position:sticky;top:0;z-index:40;background:rgba(250,250,249,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+header .w{display:flex;align-items:center;height:64px;gap:28px}
+.logo{font-weight:600;letter-spacing:.08em}.nav{display:flex;gap:24px;font-size:14px;color:var(--secondary)}.nav a:hover{color:var(--primary)}
+.hr{margin-left:auto;display:flex;gap:6px}.hr a,.hr button{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r)}.hr a:hover,.hr button:hover{background:var(--muted)}
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:56px 0 64px}
+.hero h1{font-size:clamp(48px,6vw,84px);line-height:.98}
+.hero h1 em{color:var(--wine)}
+.hero p{font-size:18px;color:var(--mfg);margin:20px 0 28px;max-width:40ch}
+.stock{display:flex;align-items:center;gap:12px;margin-bottom:26px;font-size:14px;color:var(--secondary)}
+.meter{flex:0 0 160px;height:6px;border-radius:6px;background:var(--muted);overflow:hidden}.meter i{display:block;height:100%;width:88%;background:var(--wine)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.assure{display:flex;gap:20px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--mfg)}.assure span{display:flex;gap:8px;align-items:center}.assure .ic{width:18px;height:18px;color:var(--accent)}
+.hero .media{position:relative;aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--muted)}
+.hero .media img{width:100%;height:100%;object-fit:cover}
+.hero .chip{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.95);border-radius:var(--r);padding:12px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.12)}.hero .chip b{display:block;font-size:15px}
+/* products */
+.sec{padding:72px 0}.sec h2{font-size:clamp(36px,4vw,54px);line-height:1}.sec .lead{color:var(--mfg);margin-top:10px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:28px;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{min-height:44px;padding:0 16px;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:500}.filters button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:box-shadow .3s var(--e),transform .3s var(--e)}
+.pc:hover{box-shadow:0 14px 30px -12px rgba(28,25,23,.2);transform:translateY(-2px)}
+.pc .im{position:relative;aspect-ratio:1;background:var(--muted)}.pc .im img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.badge{position:absolute;top:12px;left:12px;background:var(--wine);color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px}
+.pc .bd{padding:16px}.pc h3{font-size:15px;font-weight:600}.pc .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--mfg);font-size:14px}.pc .row b{color:var(--primary);font-size:16px}
+.pc .add{width:100%;margin-top:14px}
+/* benefits */
+.ben{background:var(--muted)}
+.bens{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.bn .ic{width:28px;height:28px;color:var(--wine)}.bn h3{font-size:16px;margin:14px 0 6px}.bn p{font-size:14px;color:var(--mfg)}
+/* proof */
+.proof{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.rv{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px}
+.stars{display:flex;gap:2px;color:var(--accent)}.stars .ic{width:16px;height:16px;fill:currentColor;stroke:none}
+.rv p{margin:12px 0;font-size:15px}.rv cite{font-style:normal;font-size:13px;color:var(--mfg)}
+.note{font-size:13px;color:var(--mfg);margin-top:14px}
+/* size + faq */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--border)}th,td{padding:12px 14px;border-bottom:1px solid var(--border);text-align:left}th{background:var(--muted);font-weight:600}
+details{border-bottom:1px solid var(--border);padding:16px 0}summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:24px}summary:after{content:"+";color:var(--accent)}details[open] summary:after{content:"−"}details p{color:var(--mfg);font-size:14px;margin-top:8px}
+/* final */
+.final{background:var(--primary);color:#F5EDE4;text-align:center;padding:84px 24px}.final h2{font-size:clamp(40px,5vw,68px)}.final p{color:#D6CFC8;margin:12px 0 28px}
+footer{padding:40px 0;font-size:14px;color:var(--mfg)}footer .w{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.sticky{position:fixed;inset:auto 0 0;z-index:50;background:#fff;border-top:1px solid var(--border);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:none;gap:12px;align-items:center}
+.sticky .t{flex:1;font-size:13px;color:var(--mfg)}.sticky .t b{display:block;color:var(--primary);font-size:15px}
+@media(max-width:900px){.nav{display:none}.hero,.split{grid-template-columns:1fr}.grid,.proof{grid-template-columns:1fr 1fr}.bens{grid-template-columns:1fr 1fr}.sticky{display:flex}.tag{bottom:84px}}
+@media(max-width:560px){.grid,.proof{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="tag">Preview · ui-ux-pro-max skill</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+ <symbol id="usr" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+ <symbol id="trk" viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+ <symbol id="crd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M3 10h18"/></symbol>
+ <symbol id="shd" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+ <symbol id="lyr" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+</svg>
+<div class="ann">Free delivery when you pay online · Delivered within up to 8 working days</div>
+<header><div class="w"><a class="logo" href="#">TEMPORARY™</a><nav class="nav" aria-label="Main"><a href="#shop">Shop</a><a href="#why">Why TEMPORARY</a><a href="#size">Size guide</a><a href="#faq">FAQ</a></nav>
+<div class="hr"><a href="#" aria-label="Account"><svg class="ic"><use href="#usr"/></svg></a><button aria-label="Bag, 0 items"><svg class="ic"><use href="#bag"/></svg></button></div></div></header>
+
+<main>
+<section class="w hero">
+ <div>
+  <h1 class="d">Everything is <em>temporary.</em> Own the moment.</h1>
+  <p>Two original designs, 200 of each, made to order in heavy Melton cotton. When they sell out, they are never made again.</p>
+  <div class="stock"><div class="meter" aria-hidden="true"><i></i></div><span><b>176 of 200</b> left in Keep it real (preview number)</span></div>
+  <div class="ctas"><a class="btn b-pri" href="#shop">Shop the drop</a><a class="btn b-out" href="#size">Find my size</a></div>
+  <div class="assure"><span><svg class="ic"><use href="#trk"/></svg>Up to 8 working days</span><span><svg class="ic"><use href="#crd"/></svg>Online or cash on delivery</span><span><svg class="ic"><use href="#shd"/></svg>Serial number on every piece</span></div>
+ </div>
+ <div class="media"><img src="assets/ivory/hero-01-home-couple-green-white-hoodies.webp" alt="Two people wearing TEMPORARY hoodies in Cairo"><div class="chip"><b>Drop 01</b>Keep it real · Too SMART</div></div>
+</section>
+
+<section class="sec" id="shop"><div class="w">
+ <div class="head"><div><h2 class="d">The collection</h2><p class="lead">Prices come from the live catalogue.</p></div><div class="filters" role="group" aria-label="Filter"><button aria-pressed="true">All</button><button aria-pressed="false">Keep it real</button><button aria-pressed="false">Too SMART</button></div></div>
+ <div class="grid">
+  <article class="pc"><div class="im"><img src="assets/maison/p-hoodie-kir.webp" alt="Keep it real hoodie, black, back" loading="lazy"><span class="badge">176 left</span></div><div class="bd"><h3>Oversized Hoodie · Keep it real</h3><div class="row"><span>Black · 7 colours</span><b>EGP 1,900</b></div><button class="btn b-acc add">Choose size</button></div></article>
+  <article class="pc"><div class="im"><img src="assets/maison/p-hoodie-ts-g.webp" alt="Too SMART hoodie, hunter green, back" loading="lazy"><span class="badge">176 left</span></div><div class="bd"><h3>Oversized Hoodie · Too SMART</h3><div class="row"><span>Hunter green · 7 colours</span><b>EGP 1,900</b></div><button class="btn b-acc add">Choose size</button></div></article>
+  <article class="pc"><div class="im"><img src="assets/maison/p-crew-kir.webp" alt="Keep it real crewneck, brown, back" loading="lazy"></div><div class="bd"><h3>Oversized Crewneck · Keep it real</h3><div class="row"><span>Brown · 7 colours</span><b>EGP 1,700</b></div><button class="btn b-acc add">Choose size</button></div></article>
+ </div>
+</div></section>
+
+<section class="sec ben" id="why"><div class="w">
+ <div class="head"><div><h2 class="d">Why it costs EGP 1,900</h2></div></div>
+ <div class="bens">
+  <div class="bn"><svg class="ic"><use href="#lyr"/></svg><h3>100% Melton cotton</h3><p>380 g/m² with an inner cotton fleece. Heavy and warm.</p></div>
+  <div class="bn"><svg class="ic"><use href="#shd"/></svg><h3>Built to last</h3><p>Side-seamed with double-needle stitching.</p></div>
+  <div class="bn"><svg class="ic"><use href="#pin"/></svg><h3>Made in Cairo</h3><p>Every piece is made to order for you.</p></div>
+  <div class="bn"><svg class="ic"><use href="#star"/></svg><h3>Never restocked</h3><p>200 of each design, then it goes into the archive.</p></div>
+ </div>
+</div></section>
+
+<section class="sec"><div class="w">
+ <div class="head"><div><h2 class="d">What customers say</h2><p class="lead">Approved reviews only, shown as written.</p></div></div>
+ <div class="proof">
+  <div class="rv"><div class="stars" aria-label="5 stars"><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg></div><p>[Real review]</p><cite>Name · product · date</cite></div>
+  <div class="rv"><div class="stars" aria-label="5 stars"><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg></div><p>[Real review]</p><cite>Name · product · date</cite></div>
+  <div class="rv"><div class="stars" aria-label="5 stars"><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg><svg class="ic"><use href="#star"/></svg></div><p dir="rtl">[تقييم حقيقي]</p><cite>Name · product · date</cite></div>
+ </div><p class="note">Preview placeholders. The live site loads real approved reviews in their original language.</p>
+</div></section>
+
+<section class="sec" id="size"><div class="w split">
+ <div><h2 class="d">Size guide</h2><p class="lead" style="margin-bottom:20px">Oversized fit. Carolina and Tarek both wear L.</p>
+  <table><thead><tr><th>Size</th><th>Width (cm)</th><th>Length (cm)</th></tr></thead><tbody><tr><td>L</td><td>62</td><td>73</td></tr><tr><td colspan="3" style="color:var(--mfg)">Other sizes from the live size chart</td></tr></tbody></table></div>
+ <div id="faq"><h2 class="d" style="margin-bottom:8px">Questions</h2>
+  <details><summary>How long does delivery take?</summary><p>Every piece is made to order and delivered within up to 8 working days.</p></details>
+  <details><summary>Can I pay cash?</summary><p>Yes, cash on delivery is available. Paying online makes delivery free.</p></details>
+  <details><summary>Will it be restocked?</summary><p>No. 200 of each design, then it is never made again.</p></details>
+  <details><summary>How do I know it’s original?</summary><p>Each piece has a serial number you receive after delivery and can verify on the site.</p></details>
+ </div>
+</div></section>
+
+<section class="final"><h2 class="d">Before it’s gone.</h2><p>Free delivery when you pay online.</p><a class="btn b-acc" href="#shop">Shop Drop 01</a></section>
+</main>
+<footer><div class="w"><span>© 2026 TEMPORARY™ · Cairo</span><span>Verify · Policies · Contact</span></div></footer>
+<div class="sticky"><div class="t"><b>Drop 01</b>From EGP 1,700</div><a class="btn b-pri" href="#shop">Shop now</a></div>
+<script>document.querySelectorAll('.filters').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}))</script>
+</body>
+</html>

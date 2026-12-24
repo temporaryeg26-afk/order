@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>TEMPORARY™ · Preview · frontend-design</title>
+<!-- Direction: a printed fanzine / gallery catalogue. Raw paper white, ink black, one burgundy.
+     Type: Anton (condensed poster display) + Space Mono-free label face (IBM Plex Sans Condensed). Asymmetric grid, hard edges, no rounded corners. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F4F1EA;--ink:#111;--wine:#6B1E2E;--grey:#5C5853;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.55 'IBM Plex Sans Condensed',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.tag{position:fixed;right:12px;bottom:12px;z-index:90;font-size:11px;background:var(--wine);color:#fff;padding:7px 12px}
+.A{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.86;letter-spacing:-.005em}
+.g{display:grid;grid-template-columns:repeat(12,1fr);gap:0 20px;padding:0 clamp(16px,3vw,40px)}
+header{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:2px solid var(--ink)}
+header .g{height:56px;align-items:center}
+header b{grid-column:1/5;font-family:Anton;font-size:22px;letter-spacing:.02em}
+header nav{grid-column:5/11;display:flex;gap:28px;font-weight:500;font-size:15px}header nav a{text-decoration:none}header nav a:hover{text-decoration:underline;text-underline-offset:4px}
+header .bag{grid-column:11/13;justify-self:end;font-weight:600;text-decoration:none;border:2px solid var(--ink);padding:6px 14px}
+/* cover */
+.cover{border-bottom:2px solid var(--ink);padding-top:24px;padding-bottom:24px;row-gap:20px}
+.cover h1{grid-column:1/-1;font-size:clamp(78px,17.5vw,300px)}
+.cover h1 span{color:var(--wine)}
+.cover .img{grid-column:1/8;aspect-ratio:16/10;background:#222 url(assets/ivory/hero-01-home-couple-green-white-hoodies.webp) center 30%/cover;position:relative;filter:grayscale(.15) contrast(1.05)}
+.cover .img:after{content:"FIG. 01 — CAIRO, DROP 01";position:absolute;left:0;bottom:-24px;font-size:12px;font-weight:600;letter-spacing:.06em}
+.cover .side{grid-column:9/13;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.cover .side p{font-size:22px;line-height:1.3;font-weight:500}
+.cover .num{font-family:Anton;font-size:clamp(80px,10vw,160px);line-height:.8;color:var(--wine)}.cover .num small{display:block;font:600 14px 'IBM Plex Sans Condensed';color:var(--ink);letter-spacing:.04em;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;min-height:58px;padding:0 22px;background:var(--ink);color:var(--paper);font:600 17px 'IBM Plex Sans Condensed';text-decoration:none;transition:background .3s,gap .4s var(--e)}
+.btn:hover{background:var(--wine);gap:32px}
+/* two designs, poster style */
+.posters{border-bottom:2px solid var(--ink)}
+.pst{display:grid;grid-template-columns:repeat(12,1fr);gap:0 20px;padding:48px clamp(16px,3vw,40px);border-bottom:2px solid var(--ink);align-items:center}
+.pst:last-child{border-bottom:0}
+.pst .no{grid-column:1/2;font-family:Anton;font-size:56px;align-self:start}
+.pst .art{grid-column:2/7;background:var(--ink);aspect-ratio:1;display:grid;place-items:center;overflow:hidden}.pst .art img{width:78%;transition:transform 1s var(--e)}.pst:hover .art img{transform:scale(1.05) rotate(-2deg)}
+.pst .tx{grid-column:8/13}
+.pst h2{font-size:clamp(56px,7vw,120px)}
+.pst p{font-size:19px;max-width:32ch;margin:18px 0 22px}
+.spec{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--ink);margin-bottom:24px}.spec div{padding:12px 0;border-bottom:1px solid var(--ink);font-size:15px}.spec b{display:block;font-family:Anton;font-size:30px;font-weight:400}
+.pst.flip .art{grid-column:7/12;grid-row:1}.pst.flip .tx{grid-column:2/7;grid-row:1}.pst.flip .no{grid-column:12/13;grid-row:1;justify-self:end}
+/* manifesto */
+.man{padding:90px clamp(16px,3vw,40px);border-bottom:2px solid var(--ink);background:var(--wine);color:var(--paper)}
+.man p{font-family:Anton;text-transform:uppercase;font-size:clamp(40px,6.4vw,110px);line-height:.92}
+.man p span{color:#E7B9A8}
+/* index of facts */
+.idx .row{display:grid;grid-template-columns:repeat(12,1fr);gap:0 20px;padding:18px clamp(16px,3vw,40px);border-bottom:1px solid var(--ink);align-items:baseline;transition:background .3s}
+.idx .row:hover{background:#E9E4DA}
+.idx .k{grid-column:1/4;font-weight:600;font-size:14px;letter-spacing:.04em}.idx .v{grid-column:4/11;font-family:Anton;font-size:clamp(28px,3.4vw,52px);text-transform:uppercase;line-height:1}.idx .x{grid-column:11/13;justify-self:end;font-size:14px;color:var(--grey)}
+/* film strip */
+.strip{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.strip>*{aspect-ratio:3/4;border-right:2px solid var(--ink);overflow:hidden;position:relative;background:#000}.strip>*:last-child{border-right:0}
+.strip video,.strip img{width:100%;height:100%;object-fit:cover}
+.strip span{position:absolute;left:10px;bottom:10px;background:var(--paper);font-weight:600;font-size:13px;padding:4px 8px}
+/* end */
+.end{padding:80px clamp(16px,3vw,40px) 40px}.end h2{font-size:clamp(70px,14vw,240px)}
+.end .g{padding:0;margin-top:30px;align-items:end}.end .g p{grid-column:1/7;font-size:18px}.end .g .btn{grid-column:9/13}
+footer{border-top:2px solid var(--ink);padding:16px clamp(16px,3vw,40px);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;font-weight:500}
+@media(max-width:820px){.cover h1{font-size:13.2vw}header nav{display:none}header b{grid-column:1/9}header .bag{grid-column:9/13}
+ .cover .img,.cover .side{grid-column:1/-1}.cover .img{margin-bottom:24px}
+ .pst .no{grid-column:1/-1}.pst .art,.pst .tx,.pst.flip .art,.pst.flip .tx{grid-column:1/-1;grid-row:auto}.pst .art{margin:10px 0 22px}.pst.flip .no{justify-self:start;grid-column:1/-1}
+ .idx .k{grid-column:1/-1}.idx .v{grid-column:1/-1}.idx .x{grid-column:1/-1;justify-self:start}
+ .strip{grid-template-columns:1fr 1fr}.strip>*:last-child{display:none}.end .g p,.end .g .btn{grid-column:1/-1}.end .g .btn{margin-top:20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="tag">Preview · frontend-design skill</div>
+<header><div class="g"><b>TEMPORARY™</b><nav aria-label="Main"><a href="#designs">Designs</a><a href="#facts">Facts</a><a href="#end">Shop</a></nav><a class="bag" href="#end">Bag (0)</a></div></header>
+<main>
+<section class="g cover">
+ <h1 class="A">Everything is<br><span>temporary.</span></h1>
+ <div class="img" role="img" aria-label="Two people in TEMPORARY hoodies"></div>
+ <div class="side"><p>Two designs. Two hundred of each. Printed once, worn by 400 people, then gone.</p><div class="num">400<small>PIECES IN DROP 01, IN TOTAL</small></div><a class="btn" href="#designs">See the two designs <span aria-hidden="true">→</span></a></div>
+</section>
+
+<section class="posters" id="designs">
+ <article class="pst"><div class="no A">01</div><div class="art"><img src="designs/Keep it real-w640.webp" alt="Keep it real artwork"></div>
+  <div class="tx"><h2 class="A">Keep it<br>real.</h2><p>Stay true in a world that keeps shifting.</p><div class="spec"><div><b>1,900</b>EGP · Hoodie</div><div><b>1,700</b>EGP · Crewneck</div><div><b>200</b>Pieces made</div><div><b>0</b>Restocks</div></div><a class="btn" href="#end">Choose your piece <span aria-hidden="true">→</span></a></div></article>
+ <article class="pst flip"><div class="no A">02</div><div class="art"><img src="designs/Too SMART-w640.webp" alt="Too SMART for this world artwork"></div>
+  <div class="tx"><h2 class="A">Too smart<br>for this world.</h2><p>A mind that sees more, in a world that sees less.</p><div class="spec"><div><b>1,900</b>EGP · Hoodie</div><div><b>1,700</b>EGP · Crewneck</div><div><b>200</b>Pieces made</div><div><b>0</b>Restocks</div></div><a class="btn" href="#end">Choose your piece <span aria-hidden="true">→</span></a></div></article>
+</section>
+
+<section class="man"><p>We don’t restock. <span>We make it once,</span> and then it belongs to the people who were there.</p></section>
+
+<section class="idx" id="facts">
+ <div class="row"><span class="k">FABRIC</span><span class="v">100% Melton cotton</span><span class="x">Inner cotton fleece</span></div>
+ <div class="row"><span class="k">WEIGHT</span><span class="v">380 g/m²</span><span class="x">Heavyweight</span></div>
+ <div class="row"><span class="k">BUILD</span><span class="v">Side-seamed, double-needle</span><span class="x">Oversized fit</span></div>
+ <div class="row"><span class="k">MADE</span><span class="v">To order, in Cairo</span><span class="x">Up to 8 working days</span></div>
+ <div class="row"><span class="k">PROOF</span><span class="v">Serial number per piece</span><span class="x">Verify on the site</span></div>
+</section>
+
+<section class="strip" aria-label="Worn by">
+ <figure><video src="assets/ivory/amb/carolina-short.mp4" poster="assets/ivory/amb/carolina-short.webp" autoplay muted loop playsinline preload="none"></video><span>CAROLINA · L</span></figure>
+ <figure><img src="assets/maison/hero-05.webp" alt="The TEMPORARY patch" loading="lazy"><span>THE PATCH</span></figure>
+ <figure><video src="assets/ivory/amb/tarek-short.mp4" poster="assets/ivory/amb/tarek-short.webp" autoplay muted loop playsinline preload="none"></video><span>TAREK · L</span></figure>
+</section>
+
+<section class="end" id="end"><h2 class="A">Be one<br>of 400.</h2><div class="g"><p>Free delivery when you pay online. Cash on delivery available.</p><a class="btn" href="#">Shop Drop 01 <span aria-hidden="true">→</span></a></div></section>
+</main>
+<footer><span>TEMPORARY™ · CAIRO · 2026</span><span>VERIFY · POLICIES · SIZE GUIDE</span></footer>
+</body>
+</html>
