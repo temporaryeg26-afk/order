@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TEMPORARY — Swipe to buy</title>
+<!-- UI/UX Pro Max II · "Lookbook to checkout". Full-screen snap slides like a story; every slide is a product with colour, size and Add to bag on it. Shortest path from image to bag (one tap). Silver on black, one-thumb reach on phones. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--blk:#0E0E0E;--slv:#CFD1CD;--wht:#F5F5F2;--line:rgba(245,245,242,.18)}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-snap-type:y mandatory}body{background:var(--blk);color:var(--wht);font:400 16px/1.5 'Space Grotesk',system-ui,sans-serif}
+a{color:inherit}:focus-visible{outline:2px solid var(--wht);outline-offset:3px}
+header{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:16px 20px}
+header b{font-size:18px;letter-spacing:.06em}.bagc{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;background:rgba(14,14,14,.5);backdrop-filter:blur(8px)}
+.dots{position:fixed;right:16px;top:50%;translate:0 -50%;z-index:20;display:grid;gap:8px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--wht)}
+.slide{height:100svh;scroll-snap-align:start;position:relative;display:grid;grid-template-columns:1fr 420px;overflow:hidden}
+.slide .im{display:grid;place-items:end center;background:radial-gradient(60% 70% at 50% 45%,#262626,var(--blk))}.slide img{height:94svh}
+.panel{align-self:center;margin-right:5vw;padding:28px;border:1px solid var(--line);border-radius:18px;background:rgba(20,20,20,.7);backdrop-filter:blur(10px)}
+.panel h2{font-size:40px;line-height:1;letter-spacing:-.02em;font-weight:700}.panel .p{font-size:22px;margin:8px 0 18px}.panel .sub{color:#A8AAA6;font-size:14px;margin-bottom:18px}
+.opt{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.opt button{min-width:48px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--wht);font:500 15px 'Space Grotesk';cursor:pointer}.opt button[aria-pressed=true]{background:var(--wht);color:var(--blk)}
+.sw{width:46px;padding:0!important}.sw span{display:block;width:22px;height:22px;border-radius:50%;margin:auto;border:1px solid #fff4}
+.add{width:100%;height:56px;border:0;border-radius:12px;background:var(--wht);color:var(--blk);font:700 16px 'Space Grotesk';cursor:pointer}.add:active{transform:scale(.98)}
+.ok{display:block;margin-top:10px;font-size:13px;color:#A8AAA6;min-height:20px}
+.cover .panel{border:0;background:none;backdrop-filter:none}.cover h1{font-size:clamp(54px,7vw,110px);line-height:.92;letter-spacing:-.03em;font-weight:700}.cover p{color:#A8AAA6;margin:18px 0 24px;font-size:18px}
+.hint{position:absolute;left:50%;bottom:20px;translate:-50% 0;font-size:13px;color:#A8AAA6}
+.pvtag{position:fixed;left:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--wht);color:var(--blk)}
+@media(max-width:860px){.slide{grid-template-columns:1fr}.slide .im{position:absolute;inset:0}.slide img{height:78svh;margin-bottom:22svh}.panel{position:relative;align-self:end;margin:0 12px 14px;padding:18px}.panel h2{font-size:28px}.cover .panel{background:linear-gradient(transparent,rgba(14,14,14,.95) 30%)}.dots{display:none}}
+</style></head><body>
+<div class="pvtag">Theme · UI/UX Pro Max 27 II · not live</div>
+<header><b>TEMPORARY</b><span class="bagc" id="bagc" aria-live="polite">Bag 0</span></header>
+<nav class="dots" aria-hidden="true"></nav>
+<section class="slide cover"><div class="im"><img src="../../assets/lux/hoodie-black-ts-back.webp" alt="Too SMART hoodie in black, back view"></div><div class="panel"><h1>Swipe.<br>Pick.<br>Yours.</h1><p>Drop 01: two designs, 200 of each, never restocked. Each screen is one piece. Add it right there.</p><button class="add" onclick="document.querySelectorAll('.slide')[1].scrollIntoView({behavior:'smooth'})">Start · from EGP 1,700</button></div><span class="hint">Scroll or swipe up</span></section>
+<script>
+const P=[['Keep it real','Hoodie',1900,[['Black','#111','hoodie-black-kir-back'],['White','#eee','hoodie-white-kir-back'],['Brown','#6b4a35','hoodie-brown-kir-back']]],
+['Too SMART','Hoodie',1900,[['Hunter green','#24382b','hoodie-huntergreen-ts-back'],['Silver','#b8bab6','hoodie-silver-ts-back'],['Black','#111','hoodie-black-ts-back']]],
+['Keep it real','Crewneck',1700,[['Brown','#6b4a35','crew-brown-kir-back']]],['Too SMART','Crewneck',1700,[['Black','#111','crew-black-ts-back']]]];
+let bag=0;const f=n=>'EGP '+n.toLocaleString('en');
+P.forEach(([d,g,pr,cs],i)=>{document.write(`<section class="slide"><div class="im"><img id="im${i}" src="../../assets/lux/${cs[0][2]}.webp" alt="${d} ${g.toLowerCase()}, ${cs[0][0].toLowerCase()}" loading="lazy"></div><div class="panel"><h2>${d}</h2><div class="p">${g} · ${f(pr)}</div><div class="sub">380 g/m² Melton cotton · oversized · made to order in Cairo</div>
+<div class="opt" role="group" aria-label="Colour">${cs.map((c,j)=>`<button class="sw" aria-label="${c[0]}" aria-pressed="${!j}" data-i="${i}" data-src="${c[2]}"><span style="background:${c[1]}"></span></button>`).join('')}</div>
+<div class="opt" role="group" aria-label="Size">${['S','M','L','XL'].map(s=>`<button aria-pressed="${s==='L'}">${s}</button>`).join('')}</div>
+<button class="add" data-n="${d} ${g}">Add to bag · ${f(pr)}</button><span class="ok" aria-live="polite"></span></div></section>`)});
+</script>
+<script>
+document.querySelectorAll('.opt').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.src){const im=document.getElementById('im'+b.dataset.i);im.src='../../assets/lux/'+b.dataset.src+'.webp';im.alt=b.getAttribute('aria-label')}}));
+document.querySelectorAll('.add[data-n]').forEach(b=>b.onclick=()=>{bag++;document.getElementById('bagc').textContent='Bag '+bag;b.nextElementSibling.textContent='Added to bag. Free to keep scrolling.';b.textContent='Added ✓';setTimeout(()=>b.textContent=b.textContent.replace('Added ✓','Add another'),1400)});
+const S=[...document.querySelectorAll('.slide')],D=document.querySelector('.dots');S.forEach(()=>D.appendChild(document.createElement('i')));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=S.indexOf(e.target);[...D.children].forEach((d,j)=>d.classList.toggle('on',i===j))}}),{threshold:.6});S.forEach(s=>io.observe(s));
+</script>
+</body></html>

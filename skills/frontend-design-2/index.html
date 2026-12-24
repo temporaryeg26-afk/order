@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TEMPORARY — Build your piece</title>
+<!-- frontend-design II
+ Subject: the buyer deciding. The memorable thing is the hero itself: a full-height configurator where the photograph IS the form. Pick design, garment, colour and size and the piece, price and button change in place.
+ Colour from the silver colourway: silver #C9CCC8, graphite #2A2C2E, paper #F2F2EF, ink #111213, brown #6E4E3A for the one action.
+ Type: Familjen Grotesk only, two weights. Left-aligned. Motion only answers a choice. -->
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--silver:#C9CCC8;--graph:#2A2C2E;--paper:#F2F2EF;--ink:#111213;--brown:#6E4E3A}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--paper);color:var(--ink);font:400 17px/1.55 'Familjen Grotesk',system-ui,sans-serif}
+a{color:inherit}:focus-visible{outline:2px solid var(--brown);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 4vw}header b{font-size:20px;font-weight:700}
+.cfg{display:grid;grid-template-columns:7fr 5fr;min-height:calc(100svh - 64px)}
+.photo{position:relative;background:var(--silver);display:grid;place-items:end center;overflow:hidden}
+.photo img{height:96%;max-height:calc(100svh - 64px);transition:opacity .35s}
+.photo .lbl{position:absolute;left:24px;top:22px;font-size:15px;font-weight:600}
+.form{padding:5vh 4vw;display:flex;flex-direction:column;gap:26px;justify-content:center}
+.form h1{font-size:clamp(40px,4.4vw,72px);line-height:.95;letter-spacing:-.03em;font-weight:700}
+fieldset{border:0}legend{font-weight:600;margin-bottom:10px}
+.ch{display:flex;gap:8px;flex-wrap:wrap}
+.ch label{cursor:pointer}.ch input{position:absolute;opacity:0}.ch span{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border:1.5px solid #11121333;border-radius:4px;font-size:15px}
+.ch input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--paper)}.ch input:focus-visible+span{outline:2px solid var(--brown);outline-offset:2px}
+.ch i{width:14px;height:14px;border-radius:50%;border:1px solid #0003}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid var(--ink);padding-top:16px}
+.total b{font-size:34px;font-weight:700}
+.go{height:62px;border:0;border-radius:4px;background:var(--brown);color:#fff;font:600 17px 'Familjen Grotesk';cursor:pointer}.go:hover{background:#5d4130}
+.small{font-size:14px;color:#55585a}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);background:var(--graph);color:var(--paper)}
+.strip div{padding:8vh 4vw;border-right:1px solid #fff2}.strip b{display:block;font-size:clamp(28px,2.6vw,40px);margin-bottom:6px}
+.pvtag{position:fixed;left:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--ink);color:var(--paper)}
+footer{padding:22px 4vw;font-size:14px;display:flex;justify-content:space-between;color:#55585a}
+@media(max-width:860px){.cfg{grid-template-columns:1fr}.photo{height:62svh;position:sticky;top:0;z-index:1}.form{position:relative;z-index:2;background:var(--paper)}.strip{grid-template-columns:1fr}}
+</style></head><body>
+<div class="pvtag">Theme · Frontend Design 27 II · not live</div>
+<header><b>TEMPORARY</b><a href="#">Bag (0)</a></header>
+<form class="cfg" onsubmit="event.preventDefault();document.getElementById('msg').textContent='Added to bag: '+summary()">
+ <div class="photo"><span class="lbl" id="lbl"></span><img id="img" alt=""></div>
+ <div class="form">
+  <h1>Build your piece. 200 of each, then the design closes.</h1>
+  <fieldset><legend>Design</legend><div class="ch" id="fd"><label><input type="radio" name="d" value="kir" checked><span>Keep it real</span></label><label><input type="radio" name="d" value="ts"><span>Too SMART</span></label></div></fieldset>
+  <fieldset><legend>Garment</legend><div class="ch" id="fg"><label><input type="radio" name="g" value="hoodie" checked><span>Hoodie</span></label><label><input type="radio" name="g" value="crew"><span>Crewneck</span></label></div></fieldset>
+  <fieldset><legend>Colour</legend><div class="ch" id="fc"></div></fieldset>
+  <fieldset><legend>Size <a class="small" href="#">· L is 62 × 73 cm</a></legend><div class="ch"><label><input type="radio" name="s" value="S"><span>S</span></label><label><input type="radio" name="s" value="M"><span>M</span></label><label><input type="radio" name="s" value="L" checked><span>L</span></label><label><input type="radio" name="s" value="XL"><span>XL</span></label></div></fieldset>
+  <div class="total"><span>Total</span><b id="tot">EGP 1,900</b></div>
+  <button class="go" id="go">Add to bag</button>
+  <p class="small" id="msg" aria-live="polite">Made to order in Cairo. Delivered within up to 8 working days.</p>
+ </div>
+</form>
+<section class="strip"><div><b>380 g/m²</b>100% Melton cotton with an inner cotton fleece.</div><div><b>Oversized</b>Side-seamed and double-needle stitched.</div><div><b>Serial number</b>Sent to you after delivery.</div></section>
+<footer><span>TEMPORARY, Cairo</span><span>Verify a piece</span></footer>
+<script>
+const C={'kir-hoodie':[['Black','#111','hoodie-black-kir-back'],['White','#eee','hoodie-white-kir-back'],['Brown','#6b4a35','hoodie-brown-kir-back']],'ts-hoodie':[['Hunter green','#24382b','hoodie-huntergreen-ts-back'],['Silver','#b8bab6','hoodie-silver-ts-back'],['Black','#111','hoodie-black-ts-back']],'kir-crew':[['Brown','#6b4a35','crew-brown-kir-back']],'ts-crew':[['Black','#111','crew-black-ts-back']]};
+const N={kir:'Keep it real',ts:'Too SMART',hoodie:'Hoodie',crew:'Crewneck'},PR={hoodie:1900,crew:1700};
+const v=n=>document.querySelector(`input[name=${n}]:checked`).value,img=document.getElementById('img');
+function summary(){return `${N[v('d')]} ${N[v('g')].toLowerCase()}, ${v('c')}, size ${v('s')}`}
+function colours(){const k=v('d')+'-'+v('g'),fc=document.getElementById('fc');fc.innerHTML=C[k].map((c,i)=>`<label><input type="radio" name="c" value="${c[0]}" data-src="${c[2]}" ${i?'':'checked'}><span><i style="background:${c[1]}"></i>${c[0]}</span></label>`).join('');fc.querySelectorAll('input').forEach(i=>i.onchange=draw)}
+function draw(){const c=document.querySelector('input[name=c]:checked'),p=PR[v('g')];img.style.opacity=0;setTimeout(()=>{img.src='../../assets/lux/'+c.dataset.src+'.webp';img.alt=summary();img.style.opacity=1},180);
+ document.getElementById('lbl').textContent=summary();document.getElementById('tot').textContent='EGP '+p.toLocaleString('en');document.getElementById('go').textContent='Add to bag · EGP '+p.toLocaleString('en')}
+document.querySelectorAll('input[name=d],input[name=g]').forEach(i=>i.onchange=()=>{colours();draw()});document.querySelectorAll('input[name=s]').forEach(i=>i.onchange=draw);
+colours();draw();
+</script>
+</body></html>

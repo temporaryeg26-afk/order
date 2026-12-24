@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TEMPORARY — Private viewing</title>
+<!-- Impeccable II · "The private viewing". A gallery after hours: warm stone walls, each piece on its own plinth with a museum label that carries the price and a reserve button. Persuade mode. -->
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@500;600&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#2B2723;--wall2:#36312B;--stone:#D9D1C4;--paper:#F4F0E8;--ink:#1A1714;--brass:#B08D57}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--wall);color:var(--stone);font:400 16px/1.6 Karla,system-ui,sans-serif}
+a{color:inherit}:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.s{font-family:Cormorant,Georgia,serif;font-weight:500;line-height:1}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 5vw;border-bottom:1px solid #fff1}
+header .s{font-size:26px;letter-spacing:.04em;color:var(--paper)}header a{text-decoration:none;font-size:14px}
+.intro{text-align:center;padding:12vh 5vw 8vh}.intro h1{font-size:clamp(50px,7vw,120px);color:var(--paper)}.intro p{max-width:48ch;margin:22px auto 0;font-size:18px}
+.room{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;padding:4vh 5vw 14vh}
+.piece{display:flex;flex-direction:column;align-items:center}
+.niche{width:100%;aspect-ratio:3/4.4;background:radial-gradient(70% 55% at 50% 30%,#4A433B,var(--wall2) 70%);display:grid;place-items:end center;position:relative;overflow:hidden}
+.niche:before{content:"";position:absolute;top:0;left:50%;width:70%;height:60%;translate:-50% 0;background:radial-gradient(50% 100% at 50% 0,rgba(255,240,215,.18),transparent);pointer-events:none}
+.niche img{height:92%;position:relative;transition:transform 1s cubic-bezier(.22,1,.36,1)}.piece:hover .niche img{transform:scale(1.03)}
+.plinth{width:66%;height:14px;background:#1d1a17}
+.label{margin-top:22px;background:var(--paper);color:var(--ink);padding:18px 20px;width:min(300px,92%);font-size:14px;line-height:1.45}
+.label .s{font-size:26px;display:block;margin-bottom:4px}.label .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;border-top:1px solid #0002;padding-top:12px}
+.label b{font-size:16px}.res{background:var(--ink);color:var(--paper);text-decoration:none;padding:10px 16px;font-weight:600;font-size:13px}.res:hover{background:var(--brass);color:var(--ink)}
+.note{background:var(--paper);color:var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:6vw;padding:14vh 5vw}
+.note h2{font-size:clamp(44px,5vw,84px)}.note dl{display:grid;grid-template-columns:auto 1fr;gap:0 28px;align-self:end}.note dt,.note dd{padding:14px 0;border-bottom:1px solid #0002}.note dt{color:#6a6158}
+.end{text-align:center;padding:16vh 5vw}.end h2{font-size:clamp(50px,7vw,120px);color:var(--paper)}.end a{display:inline-block;margin-top:30px;background:var(--brass);color:var(--ink);padding:18px 34px;text-decoration:none;font-weight:600}
+footer{padding:22px 5vw;font-size:13px;border-top:1px solid #fff1;display:flex;justify-content:space-between}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--paper);color:var(--ink)}
+@media(max-width:860px){.room{grid-template-columns:1fr;gap:10vh}.note{grid-template-columns:1fr}}
+</style></head><body>
+<div class="pvtag">Theme · Impeccable 27 II · not live</div>
+<header><span class="s">TEMPORARY</span><a href="#">Bag (0)</a></header>
+<section class="intro"><h1 class="s">A private viewing of Drop 01.</h1><p>Six pieces from two designs, each made in an edition of 200 and never made again. Take your time. Each label tells you what it costs.</p></section>
+<section class="room">
+ <div class="piece"><div class="niche"><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real hoodie, black"></div><div class="plinth"></div><div class="label"><span class="s">Keep it real</span>Hoodie, black. Melton cotton, 380 g/m². Edition of 200.<div class="row"><b>EGP 1,900</b><a class="res" href="#">Reserve yours</a></div></div></div>
+ <div class="piece"><div class="niche"><img src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART hoodie, hunter green"></div><div class="plinth"></div><div class="label"><span class="s">Too SMART</span>Hoodie, hunter green. Melton cotton, 380 g/m². Edition of 200.<div class="row"><b>EGP 1,900</b><a class="res" href="#">Reserve yours</a></div></div></div>
+ <div class="piece"><div class="niche"><img src="../../assets/lux/crew-brown-kir-back.webp" alt="Keep it real crewneck, brown"></div><div class="plinth"></div><div class="label"><span class="s">Keep it real</span>Crewneck, brown. Side-seamed, double-needle. Edition of 200.<div class="row"><b>EGP 1,700</b><a class="res" href="#">Reserve yours</a></div></div></div>
+ <div class="piece"><div class="niche"><img src="../../assets/lux/hoodie-white-kir-back.webp" alt="Keep it real hoodie, white" loading="lazy"></div><div class="plinth"></div><div class="label"><span class="s">Keep it real</span>Hoodie, white. Inner cotton fleece. Edition of 200.<div class="row"><b>EGP 1,900</b><a class="res" href="#">Reserve yours</a></div></div></div>
+ <div class="piece"><div class="niche"><img src="../../assets/lux/hoodie-silver-ts-back.webp" alt="Too SMART hoodie, silver" loading="lazy"></div><div class="plinth"></div><div class="label"><span class="s">Too SMART</span>Hoodie, silver. Inner cotton fleece. Edition of 200.<div class="row"><b>EGP 1,900</b><a class="res" href="#">Reserve yours</a></div></div></div>
+ <div class="piece"><div class="niche"><img src="../../assets/lux/crew-black-ts-back.webp" alt="Too SMART crewneck, black" loading="lazy"></div><div class="plinth"></div><div class="label"><span class="s">Too SMART</span>Crewneck, black. Side-seamed, double-needle. Edition of 200.<div class="row"><b>EGP 1,700</b><a class="res" href="#">Reserve yours</a></div></div></div>
+</section>
+<section class="note"><h2 class="s">Notes on the pieces</h2><dl><dt>Cloth</dt><dd>100% Melton cotton, 380 g/m², inner cotton fleece</dd><dt>Cut</dt><dd>Oversized. Size L is 62 cm wide, 73 cm long</dd><dt>Made</dt><dd>To order, in Cairo</dd><dt>Delivery</dt><dd>Within up to 8 working days</dd><dt>Provenance</dt><dd>A serial number for your piece, sent after delivery</dd></dl></section>
+<section class="end"><h2 class="s">When the edition closes, it closes.</h2><a href="#">Shop Drop 01</a></section>
+<footer><span>TEMPORARY, Cairo</span><span>Verify a piece</span></footer>
+</body></html>

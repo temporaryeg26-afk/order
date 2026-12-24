@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TEMPORARY — Spotlight</title>
+<!-- Motion Pages II · cursor mask reveal ("spotlight"). A dark room; the pointer (or an idle drift on phones) is a torch that reveals the printed piece over the blank one. Then a lit shelf of pieces, each one tap from the bag. ?still pins the light. -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--void:#080808;--warm:#F3E6CF;--mut:#A29A8D;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--void);color:var(--warm);font:400 16px/1.55 Manrope,system-ui,sans-serif}
+a{color:inherit}:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+header{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;padding:18px 4vw;font-weight:600}
+header b{font-family:Syne;font-weight:800;letter-spacing:.04em}
+.room{position:relative;height:100svh;overflow:hidden;cursor:none}
+.layer{position:absolute;inset:0;display:grid;place-items:end center}.layer img{height:94svh}
+.blank{filter:brightness(.18) saturate(.6)}
+.lit{--x:50%;--y:40%;--r:170px;clip-path:circle(var(--r) at var(--x) var(--y));transition:clip-path .08s linear}
+.glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 230px at var(--x,50%) var(--y,40%),rgba(255,235,200,.10),transparent 70%)}
+.copy{position:absolute;left:4vw;bottom:9vh;z-index:5;max-width:420px}
+.copy h1{font:800 clamp(48px,6vw,104px)/.92 Syne;letter-spacing:-.02em}.copy p{color:var(--mut);margin:16px 0 24px;font-size:18px}
+.cta{display:inline-flex;gap:12px;align-items:center;background:var(--warm);color:var(--void);padding:17px 26px;border-radius:999px;text-decoration:none;font-weight:600;box-shadow:0 14px 40px -10px rgba(243,230,207,.45)}
+.hint{position:absolute;right:4vw;bottom:9vh;z-index:5;color:var(--mut);font-size:14px}
+.shelf{padding:14vh 4vw;display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+.item{position:relative;background:radial-gradient(70% 60% at 50% 25%,#2A241C,#0F0E0C 75%);border-radius:14px;aspect-ratio:3/4;display:grid;place-items:end center;overflow:hidden;text-decoration:none}
+.item img{height:92%;transition:transform .9s var(--e)}.item:hover img{transform:translateY(-8px)}
+.item .tag{position:absolute;left:16px;right:16px;bottom:16px;display:flex;justify-content:space-between;align-items:center;background:rgba(8,8,8,.75);backdrop-filter:blur(8px);border-radius:10px;padding:12px 14px}
+.item .tag b{display:block}.item .tag span{font-size:13px;color:var(--mut)}.item .tag i{font-style:normal;background:var(--warm);color:var(--void);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px}
+.why{padding:0 4vw 14vh;display:grid;grid-template-columns:1fr 1fr;gap:6vw}.why h2{font:800 clamp(40px,5vw,84px)/.95 Syne}.why p{color:var(--mut);font-size:18px;align-self:end}
+footer{padding:22px 4vw;color:var(--mut);font-size:13px;display:flex;justify-content:space-between;border-top:1px solid #fff1}
+.pvtag{position:fixed;right:12px;top:58px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--warm);color:var(--void)}
+@media(max-width:820px){.shelf,.why{grid-template-columns:1fr}.room{cursor:auto}.hint{display:none}.layer img{height:80svh;margin-bottom:16svh}}
+@media(prefers-reduced-motion:reduce){.lit{clip-path:none}.blank{display:none}}
+</style></head><body>
+<div class="pvtag">Theme · Motion Pages 27 II · not live</div>
+<header><b>TEMPORARY</b><a href="#shelf">Bag (0)</a></header>
+<section class="room" id="room" aria-label="Spotlight on the Too SMART hoodie">
+ <div class="layer blank"><img src="../../assets/lux/hoodie-black-ts-back.webp" alt=""></div>
+ <div class="layer lit" id="lit"><img src="../../assets/lux/hoodie-black-ts-back.webp" alt="Too SMART hoodie in black, back view"></div>
+ <div class="glow" id="glow"></div>
+ <div class="copy"><h1>Some things you only see up close.</h1><p>Move the light across the piece. Two designs, 200 of each, then never again.</p><a class="cta" href="#shelf">See all six · from EGP 1,700</a></div>
+ <div class="hint">Move to light it</div>
+</section>
+<section class="shelf" id="shelf">
+ <a class="item" href="#"><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real hoodie, black" loading="lazy"><div class="tag"><div><b>Keep it real</b><span>Hoodie · EGP 1,900</span></div><i>Add</i></div></a>
+ <a class="item" href="#"><img src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART hoodie, hunter green" loading="lazy"><div class="tag"><div><b>Too SMART</b><span>Hoodie · EGP 1,900</span></div><i>Add</i></div></a>
+ <a class="item" href="#"><img src="../../assets/lux/crew-brown-kir-back.webp" alt="Keep it real crewneck, brown" loading="lazy"><div class="tag"><div><b>Keep it real</b><span>Crewneck · EGP 1,700</span></div><i>Add</i></div></a>
+ <a class="item" href="#"><img src="../../assets/lux/hoodie-brown-kir-back.webp" alt="Keep it real hoodie, brown" loading="lazy"><div class="tag"><div><b>Keep it real</b><span>Hoodie · EGP 1,900</span></div><i>Add</i></div></a>
+ <a class="item" href="#"><img src="../../assets/lux/hoodie-silver-ts-back.webp" alt="Too SMART hoodie, silver" loading="lazy"><div class="tag"><div><b>Too SMART</b><span>Hoodie · EGP 1,900</span></div><i>Add</i></div></a>
+ <a class="item" href="#"><img src="../../assets/lux/crew-black-ts-back.webp" alt="Too SMART crewneck, black" loading="lazy"><div class="tag"><div><b>Too SMART</b><span>Crewneck · EGP 1,700</span></div><i>Add</i></div></a>
+</section>
+<section class="why"><h2>Made heavy. Made once.</h2><p>100% Melton cotton at 380 g/m² with a cotton fleece inside, made to order in Cairo and at your door within up to 8 working days. Your piece gets its own serial number after delivery.</p></section>
+<footer><span>TEMPORARY, Cairo</span><span>Verify a piece</span></footer>
+<script>
+(()=>{const room=document.getElementById('room'),lit=document.getElementById('lit'),glow=document.getElementById('glow');
+ const still=/[?&]still/.test(location.search),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
+ let tx=.5,ty=.42,x=.5,y=.42,live=false,t0=performance.now();
+ room.addEventListener('pointermove',e=>{const r=room.getBoundingClientRect();tx=(e.clientX-r.left)/r.width;ty=(e.clientY-r.top)/r.height;live=true});
+ room.addEventListener('pointerleave',()=>live=false);
+ function f(now){if(!live&&!still){const t=(now-t0)/1000;tx=.5+Math.sin(t*.5)*.12;ty=.42+Math.sin(t*.8)*.1}
+  x+=(tx-x)*.12;y+=(ty-y)*.12;const X=(x*100)+'%',Y=(y*100)+'%',R=Math.min(innerWidth,innerHeight)*.2+'px';
+  lit.style.setProperty('--x',X);lit.style.setProperty('--y',Y);lit.style.setProperty('--r',R);glow.style.setProperty('--x',X);glow.style.setProperty('--y',Y);
+  if(!still)requestAnimationFrame(f)}requestAnimationFrame(f)})();
+</script>
+</body></html>
