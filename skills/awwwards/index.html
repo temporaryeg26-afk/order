@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="description" content="TEMPORARY Drop 01. Two designs, 200 of each, made to order in Cairo.">
+<title>TEMPORARY — Drop 01</title>
+<!-- build-awwwards-quality-sites
+ Visual thesis: one garment, many lives. The page is a darkroom contact sheet that becomes a colourway run.
+ Hero focal: the hoodie as a cut-out, set into a giant outline wordmark it breaks through.
+ Type: Bricolage Grotesque (display) + Geist Mono-free body (DM Sans). Colour: bone paper, carbon ink, one signal orange taken from the Keep it real print.
+ Sections: hero → statement (word light-up) → pinned colourway run (horizontal) → print close-ups → cloth facts → final.
+ Motion: GSAP + ScrollTrigger; Lenis chosen as the only smooth-scroll engine (lighter than Locomotive, cleaner ScrollTrigger proxying).
+ Three.js: not used — the garments are photographic cut-outs; depth comes from layering and scrubbed scale, not a shader.
+ Assets: TEMPORARY's own artwork files and product renders. No invented proof. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#EDE9E2;--carbon:#141312;--mid:#6B655E;--sig:#E6502A;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{background:var(--bone);color:var(--carbon);font:400 17px/1.55 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--sig);outline-offset:4px}
+.d{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;letter-spacing:-.04em;line-height:.88}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em}.w>span{display:inline-block}
+header{position:fixed;inset:0 0 auto;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(18px,3vw,40px);font-size:14px;font-weight:500}
+header b{font:800 18px/1 'Bricolage Grotesque';letter-spacing:-.02em}
+header nav{display:flex;gap:22px}header nav a{text-decoration:none;position:relative}header nav a:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--e)}header nav a:hover:after{transform:scaleX(1);transform-origin:left}
+.bagb{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 18px;border-radius:999px;background:var(--carbon);color:var(--bone);text-decoration:none;transition:background .3s}.bagb:hover{background:var(--sig)}
+/* hero */
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden}
+.ghost{position:absolute;left:50%;top:47%;translate:-50% -50%;font-size:min(24vw,30svh*1.6);white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px var(--carbon);opacity:.9;user-select:none}
+.fill{position:absolute;left:50%;top:47%;translate:-50% -50%;font-size:min(24vw,30svh*1.6);white-space:nowrap;color:var(--carbon);clip-path:inset(0 100% 0 0)}
+.hero .fig{position:absolute;left:50%;bottom:0;translate:-50% 0;height:94svh;z-index:2}
+.hero .fig img{height:100%;display:block}
+.hero .l{position:absolute;z-index:3;left:clamp(18px,3vw,40px);bottom:clamp(20px,4vh,40px);max-width:320px}
+.hero .l p{font-size:18px;line-height:1.4}
+.hero .r{position:absolute;z-index:3;right:clamp(18px,3vw,40px);bottom:clamp(20px,4vh,40px);text-align:right}
+.cta{display:inline-flex;align-items:center;gap:14px;height:58px;padding:0 10px 0 26px;border-radius:999px;background:var(--sig);color:#fff;font-weight:500;text-decoration:none;font-size:16px;transition:padding .5s var(--e)}
+.cta i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--sig);font-style:normal;transition:transform .5s var(--e)}
+.cta:hover{padding-left:32px}.cta:hover i{transform:rotate(-45deg)}
+.small{font-size:13px;color:var(--mid);margin-top:10px}
+/* statement */
+.stmt{padding:22vh clamp(18px,6vw,100px);font-size:clamp(34px,5vw,84px);max-width:1500px}
+.stmt .x{color:rgba(20,19,18,.16)}
+/* colourway run */
+.run{position:relative;height:100svh;overflow:hidden;background:var(--carbon);color:var(--bone)}
+.run .rail{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;gap:6vw;padding:0 10vw;will-change:transform}
+.run .head{flex:0 0 34vw}.run .head h2{font-size:clamp(48px,6.6vw,120px)}.run .head p{color:#B4ADA4;margin-top:18px;max-width:30ch}
+.cw{flex:0 0 auto;position:relative;height:74svh;display:flex;flex-direction:column;align-items:center}
+.cw .im{height:66svh;aspect-ratio:486/1407;display:grid;place-items:end center}.cw img{height:100%;transition:transform .8s var(--e)}
+.cw:hover img{transform:translateY(-10px)}
+.cw .cap{margin-top:14px;font-size:14px;color:#B4ADA4;text-align:center}.cw .cap b{display:block;color:var(--bone);font:600 20px 'Bricolage Grotesque';letter-spacing:-.02em}
+.cw .dot{width:12px;height:12px;border-radius:50%;margin:10px auto 0;border:1px solid rgba(237,233,226,.4)}
+.count{position:absolute;left:clamp(18px,3vw,40px);bottom:24px;font:500 14px 'DM Sans';color:#B4ADA4}
+/* print close-ups */
+.prints{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,28px);padding:20vh clamp(18px,3vw,40px)}
+.pr{position:relative;overflow:hidden;border-radius:18px;background:#0E0D0C}
+.pr img{width:100%;height:100%;object-fit:contain;scale:1.15}
+.pr1{grid-column:1/8;aspect-ratio:4/5}.pr2{grid-column:8/13;aspect-ratio:4/5;margin-top:18vh}
+.pr figcaption{position:absolute;left:18px;bottom:16px;color:var(--bone);font-size:14px}.pr figcaption b{display:block;font:700 30px/1 'Bricolage Grotesque';letter-spacing:-.03em}
+/* cloth */
+.cloth{padding:0 clamp(18px,3vw,40px) 20vh;display:grid;grid-template-columns:5fr 7fr;gap:5vw;align-items:end}
+.cloth h2{font-size:clamp(46px,6vw,104px)}
+.facts{border-top:1.5px solid var(--carbon)}.facts div{display:grid;grid-template-columns:1fr auto;padding:20px 0;border-bottom:1px solid rgba(20,19,18,.25);font-size:18px}.facts span{color:var(--mid)}
+/* end */
+.end{position:relative;height:90svh;display:grid;place-items:center;text-align:center;background:var(--sig);color:#fff;overflow:hidden}
+.end h2{font-size:clamp(64px,13vw,240px)}.end .cta{background:var(--carbon);margin-top:30px}.end .cta i{color:var(--carbon)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:20px clamp(18px,3vw,40px);font-size:14px;color:var(--mid)}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--carbon);color:var(--bone)}
+@media(max-width:820px){header nav{display:none}.hero .fig{height:76svh}.ghost,.fill{top:30%}.hero .r{left:clamp(18px,3vw,40px);right:auto;text-align:left;bottom:120px}.hero .l{bottom:24px}
+ .run .head{flex-basis:78vw}.prints{grid-template-columns:1fr}.pr1,.pr2{grid-column:auto;margin:0}.cloth{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.fill{clip-path:none}.run{height:auto}.run .rail{position:relative;flex-wrap:wrap;padding:12vh 6vw}}
+</style>
+</head>
+<body>
+<div class="pvtag">Preview · build-awwwards-quality-sites</div>
+<header><b>TEMPORARY</b><nav aria-label="Main"><a href="#run">Colours</a><a href="#prints">Prints</a><a href="#cloth">Cloth</a></nav><a class="bagb" href="#end">Bag 0</a></header>
+
+<section class="hero" aria-label="Intro">
+ <div class="ghost d" aria-hidden="true">TEMPORARY</div><div class="fill d" aria-hidden="true">TEMPORARY</div>
+ <div class="fig"><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real hoodie, back view"></div>
+ <div class="l"><p class="split">Everything is temporary. Two designs, 200 of each, then never again.</p></div>
+ <div class="r"><a class="cta" href="#run">See every colour <i aria-hidden="true">→</i></a><p class="small">Hoodie EGP 1,900 · Crewneck EGP 1,700</p></div>
+</section>
+
+<p class="stmt d" id="stmt">Made to order in Cairo, in heavy Melton cotton. When the two hundred are gone, the design goes into the archive and we never print it again.</p>
+
+<section class="run" id="run" aria-label="Colourways">
+ <div class="rail" id="rail">
+  <div class="head"><h2 class="d split">One drop. Seven lives.</h2><p>Each design on the hoodie in seven colours, and on the crewneck. Scroll sideways through the run.</p></div>
+  <div class="cw"><div class="im"><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real, black hoodie" loading="lazy"></div><div class="cap"><b>Keep it real</b>Black hoodie</div></div>
+  <div class="cw"><div class="im"><img src="../../assets/lux/hoodie-white-kir-back.webp" alt="Keep it real, white hoodie" loading="lazy"></div><div class="cap"><b>Keep it real</b>White hoodie</div></div>
+  <div class="cw"><div class="im"><img src="../../assets/lux/hoodie-brown-kir-back.webp" alt="Keep it real, brown hoodie" loading="lazy"></div><div class="cap"><b>Keep it real</b>Brown hoodie</div></div>
+  <div class="cw"><div class="im" style="aspect-ratio:511/1406"><img src="../../assets/lux/crew-brown-kir-back.webp" alt="Keep it real, brown crewneck" loading="lazy"></div><div class="cap"><b>Keep it real</b>Brown crewneck</div></div>
+  <div class="cw"><div class="im" style="aspect-ratio:516/1406"><img src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART, hunter green hoodie" loading="lazy"></div><div class="cap"><b>Too SMART</b>Hunter green hoodie</div></div>
+  <div class="cw"><div class="im" style="aspect-ratio:519/1406"><img src="../../assets/lux/hoodie-silver-ts-back.webp" alt="Too SMART, silver hoodie" loading="lazy"></div><div class="cap"><b>Too SMART</b>Silver hoodie</div></div>
+  <div class="cw"><div class="im"><img src="../../assets/lux/hoodie-black-ts-back.webp" alt="Too SMART, black hoodie" loading="lazy"></div><div class="cap"><b>Too SMART</b>Black hoodie</div></div>
+  <div class="cw"><div class="im" style="aspect-ratio:518/1406"><img src="../../assets/lux/crew-black-ts-back.webp" alt="Too SMART, black crewneck" loading="lazy"></div><div class="cap"><b>Too SMART</b>Black crewneck</div></div>
+ </div>
+ <div class="count" id="count">01 / 08</div>
+</section>
+
+<section class="prints" id="prints">
+ <figure class="pr pr1"><img src="../../designs/Keep%20it%20real.webp" alt="Keep it real artwork" loading="lazy"><figcaption><b>Keep it real</b>Stay true in a world that keeps shifting.</figcaption></figure>
+ <figure class="pr pr2"><img src="../../designs/Too%20SMART.webp" alt="Too SMART for this world artwork" loading="lazy"><figcaption><b>Too SMART</b>A mind that sees more.</figcaption></figure>
+</section>
+
+<section class="cloth" id="cloth"><h2 class="d split">Heavy on purpose.</h2>
+ <div class="facts"><div>Fabric <span>100% Melton cotton</span></div><div>Weight <span>380 g/m², inner fleece</span></div><div>Build <span>Side-seamed, double-needle</span></div><div>Fit <span>Oversized · L is 62 × 73 cm</span></div><div>Delivery <span>Up to 8 working days</span></div><div>Proof <span>Serial number per piece</span></div></div>
+</section>
+
+<section class="end" id="end"><div><h2 class="d split">Own the moment.</h2><a class="cta" href="#">Shop Drop 01 <i aria-hidden="true">→</i></a></div></section>
+<footer><span>TEMPORARY · Cairo · 2026</span><span>Verify a piece · Policies</span></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(()=>{
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.querySelectorAll('.split').forEach(h=>{h.setAttribute('aria-label',h.textContent.trim());h.innerHTML=h.textContent.trim().split(/\s+/).map(t=>`<span class="w" aria-hidden="true"><span>${t}</span></span>`).join(' ')});
+ const st=document.getElementById('stmt');st.setAttribute('aria-label',st.textContent.trim());st.innerHTML=st.textContent.trim().split(/\s+/).map(t=>`<span class="x" aria-hidden="true">${t}</span>`).join(' ');
+ if(!window.gsap||reduce){document.querySelectorAll('.x').forEach(x=>x.style.color='inherit');return}
+ gsap.registerPlugin(ScrollTrigger);
+ const lenis=new Lenis({lerp:.09});lenis.on('scroll',ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const id=a.getAttribute('href');if(id.length>1){e.preventDefault();lenis.scrollTo(id,{duration:1.4})}}));
+ // intro: the wordmark fills, the garment rises through it, copy lands
+ const tl=gsap.timeline({defaults:{ease:'expo.out'}});
+ tl.from('.ghost',{opacity:0,scale:.96,duration:1.4}).to('.fill',{clipPath:'inset(0 0% 0 0)',duration:1.6,ease:'power3.inOut'},'<.2').from('.hero .fig',{yPercent:12,opacity:0,duration:1.6},'<.3').from('.hero .l .w>span',{yPercent:110,duration:1,stagger:.025},'<.4').from('.hero .r',{opacity:0,y:20,duration:1},'<.2');
+ gsap.to('.hero .fig',{yPercent:8,scale:.94,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+ gsap.to(['.ghost','.fill'],{yPercent:-60,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+ gsap.to('#stmt .x',{color:'#141312',stagger:.08,ease:'none',scrollTrigger:{trigger:'#stmt',start:'top 78%',end:'bottom 50%',scrub:true}});
+ // pinned horizontal run
+ const rail=document.getElementById('rail'),cws=[...rail.querySelectorAll('.cw')],count=document.getElementById('count');
+ const dist=()=>rail.scrollWidth-innerWidth;
+ gsap.to(rail,{x:()=>-dist(),ease:'none',scrollTrigger:{trigger:'.run',start:'top top',end:()=>'+='+dist(),pin:true,scrub:1,invalidateOnRefresh:true,
+  onUpdate:s=>{const i=Math.min(cws.length,Math.max(1,Math.round(s.progress*(cws.length-1))+1));count.textContent=String(i).padStart(2,'0')+' / '+String(cws.length).padStart(2,'0')}}});
+ gsap.utils.toArray('.split').forEach(h=>{if(h.closest('.hero'))return;gsap.from(h.querySelectorAll('.w>span'),{yPercent:110,duration:1.1,stagger:.05,ease:'expo.out',scrollTrigger:{trigger:h,start:'top 85%'}})});
+ gsap.utils.toArray('.pr img').forEach(im=>gsap.to(im,{scale:1,ease:'none',scrollTrigger:{trigger:im,start:'top bottom',end:'bottom top',scrub:true}}));
+ gsap.from('.facts div',{opacity:0,y:20,stagger:.06,duration:.9,ease:'expo.out',scrollTrigger:{trigger:'.facts',start:'top 82%'}});
+ addEventListener('load',()=>ScrollTrigger.refresh());
+})();
+</script>
+</body>
+</html>

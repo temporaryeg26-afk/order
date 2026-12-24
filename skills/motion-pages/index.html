@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="description" content="TEMPORARY Drop 01: two designs, 200 of each, made to order in Cairo. Scroll to watch your hoodie being printed.">
+<title>TEMPORARY — Printed while you scroll</title>
+<!-- motion-pages · archetype: scroll-scrubbed process reveal ("scroll to build it").
+     #track 520vh + sticky stage; p = scroll progress smoothed (p += (t-p)*.1); every stage is a seg(p,a,b) window.
+     Grow, drop, draw: the blank hoodie rises, the squeegee draws the print down, the second design follows, the serial tag drops.
+     ?p=0..1 pins progress · ?still freezes at p=.5 · prefers-reduced-motion follows scroll instantly. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Familjen+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0F0E0D;--ink2:#1B1916;--bone:#F0EBE3;--mute:#B9AFA3;--hot:#E8452C;--e-out:cubic-bezier(0,0,.2,1);--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--bone);font:400 17px/1.55 'Familjen Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.serif{font-family:'Instrument Serif',serif;font-weight:400}
+nav{position:fixed;top:16px;inset-inline:0;margin-inline:auto;width:fit-content;z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(15,14,13,.62);backdrop-filter:blur(16px);border:1px solid rgba(240,235,227,.12)}
+nav .lg{padding:8px 14px;border-radius:12px;background:var(--bone);color:var(--ink);font-weight:600;letter-spacing:.08em;font-size:13px}
+nav a{padding:8px 14px;border-radius:999px;font-size:13px;text-decoration:none;transition:background .4s var(--e)}nav a:hover{background:rgba(240,235,227,.12)}
+nav a.cta{background:var(--hot);color:#fff;font-weight:600}
+/* the build */
+#track{position:relative;height:520vh}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(60vw 70vh at 50% 58%,#2a2622,var(--ink) 70%)}
+.stage:before,.stage:after{content:"";position:absolute;left:0;right:0;z-index:5;pointer-events:none}
+.stage:before{top:0;height:26vh;background:linear-gradient(rgba(15,14,13,.82),transparent)}
+.stage:after{bottom:0;height:34vh;background:linear-gradient(transparent,rgba(15,14,13,.88))}
+.bed{position:absolute;left:50%;bottom:-2vh;translate:-50% 0;height:96vh;aspect-ratio:486/1407}
+.bed img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:clip-path,opacity,transform}
+.squeegee{position:absolute;left:-18%;right:-18%;height:10px;border-radius:6px;background:linear-gradient(90deg,#3a3632,#8c857c 30%,#d9d1c6 50%,#8c857c 70%,#3a3632);box-shadow:0 10px 24px rgba(0,0,0,.6);opacity:0;z-index:4}
+.tagw{position:absolute;z-index:6;left:calc(50% + min(16vw,190px));top:34vh;rotate:-6deg;opacity:0}
+.tagc{width:200px;background:var(--bone);color:var(--ink);border-radius:6px 6px 4px 4px;padding:42px 18px 18px;position:relative;box-shadow:0 24px 40px -14px rgba(0,0,0,.7)}
+.tagc:before{content:"";position:absolute;top:14px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
+.tagc b{display:block;font-weight:600;letter-spacing:.2em;font-size:13px}.tagc .sn{font:500 18px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em;margin:8px 0 4px}.tagc p{font-size:13px;color:#463d35}
+.caps{position:absolute;z-index:7;left:clamp(20px,5vw,72px);bottom:9vh;width:min(460px,86vw);height:1px}
+.cap{position:absolute;bottom:0;left:0;width:100%;opacity:0;translate:0 18px;transition:opacity .6s var(--e-out),translate .7s var(--e-out)}
+.cap.on{opacity:1;translate:0 0;visibility:visible}.cap{visibility:hidden}.cap.on,.cap.was{visibility:visible}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+.cap .n{font-size:13px;color:var(--mute);letter-spacing:.06em}
+.cap h2{font-size:clamp(40px,5vw,78px);line-height:.98;margin:8px 0 10px}.cap h2 i{color:var(--hot)}
+.cap p{color:#D8CFC4;font-size:17px}
+.hero-h{position:absolute;z-index:7;top:16vh;left:0;right:0;text-align:center;transition:opacity .6s}
+.hero-h h1{font-size:clamp(56px,9vw,150px);line-height:.9}.hero-h h1 i{color:var(--hot)}
+.hero-h p{margin-top:16px;color:var(--mute)}
+.bar{position:absolute;z-index:8;left:0;top:0;height:2px;width:100%;transform-origin:left;background:var(--hot);scale:var(--k,0) 1}
+.hint{position:absolute;z-index:8;right:clamp(20px,5vw,72px);bottom:9vh;font-size:13px;color:var(--mute);padding:8px 14px;border-radius:999px;background:rgba(15,14,13,.6);backdrop-filter:blur(8px);transition:opacity .6s}
+/* hand-off */
+.st{padding:16vh clamp(20px,6vw,90px);max-width:1200px}
+.st p{font-size:clamp(30px,3.8vw,60px);line-height:1.12}.st p i{color:var(--hot)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,26px);padding:0 clamp(20px,4vw,48px)}
+.pc{background:var(--ink2);border-radius:22px;overflow:hidden;position:relative;transition:translate .5s var(--e),box-shadow .5s var(--e)}
+.pc:hover{translate:0 -6px;box-shadow:0 30px 50px -24px rgba(0,0,0,.8)}
+.pc .im{height:66vh;display:grid;place-items:end center;background:radial-gradient(circle at 50% 40%,#2c2824,#151311)}.pc .im img{height:96%;transition:scale .8s var(--e)}.pc:hover .im img{scale:1.03}
+.pc .tx{display:flex;justify-content:space-between;align-items:end;gap:16px;padding:22px}
+.pc h3{font-size:42px;line-height:1}.pc span{color:var(--mute);font-size:15px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;background:var(--hot);color:#fff;font-weight:600;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 34px -10px rgba(232,69,44,.6);transition:translate .4s var(--e)}
+.btn:hover{translate:0 -2px}.btn:active{scale:.97}
+.btn:before{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-45%;rotate:14deg;filter:blur(6px);background:rgba(255,255,255,.3);animation:sheen 5.5s linear infinite}
+@keyframes sheen{0%,55%{left:-45%}85%,100%{left:115%}}
+.spec{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,2vw,26px);padding:16vh clamp(20px,4vw,48px)}
+.spec div{border-top:1px solid rgba(240,235,227,.2);padding-top:18px}.spec b{display:block;font:400 clamp(30px,3vw,46px)/1.05 'Instrument Serif',serif}.spec span{color:var(--mute);font-size:15px}
+.end{text-align:center;padding:10vh 20px 18vh}.end h2{font-size:clamp(56px,9vw,150px);line-height:.9;margin-bottom:30px}.end h2 i{color:var(--hot)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:22px clamp(20px,4vw,48px);border-top:1px solid rgba(240,235,227,.12);font-size:14px;color:var(--mute)}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--bone);color:var(--ink)}
+@media(max-width:760px){nav a:not(.cta){display:none}.bed{height:84vh}.tagw{left:auto;right:4vw;top:22vh;scale:.8}.duo,.spec{grid-template-columns:1fr}.pc .im{height:56vh}.hint{display:none}}
+body.still .cap{transition:none}
+@media (prefers-reduced-motion:reduce){.cap{transition:none}.btn:before{animation:none}}
+</style>
+</head>
+<body>
+<div class="pvtag">Preview · motion-pages</div>
+<nav aria-label="Main"><span class="lg">TEMPORARY</span><a href="#designs">Designs</a><a href="#spec">Cloth</a><a class="cta" href="#designs">Shop</a></nav>
+
+<section id="track" aria-label="How your piece is made">
+ <div class="stage">
+  <div class="bar" id="bar"></div>
+  <div class="hero-h" id="hh"><h1 class="serif">Everything is <i>temporary.</i></h1><p>Scroll. We’ll make your hoodie in front of you.</p></div>
+  <div class="bed" id="bed">
+   <img id="b1" src="../../assets/lux/hoodie-black-blank-back.webp" alt="">
+   <img id="p1" src="../../assets/lux/hoodie-black-kir-back.webp" alt="">
+   <img id="b2" src="../../assets/lux/hoodie-huntergreen-blank-back.webp" alt="" style="opacity:0">
+   <img id="p2" src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="" style="opacity:0">
+   <div class="squeegee" id="sq"></div>
+  </div>
+  <div class="tagw" id="tag"><div class="tagc"><b>TEMPORARY</b><div class="sn">TMP-•••-••••</div><p>Your serial number, sent after delivery.</p></div></div>
+  <div class="caps" aria-live="polite">
+   <div class="cap" data-i="0"><span class="n">01 / 05 · Cloth</span><h2 class="serif">380 grams of <i>Melton</i> cotton.</h2><p>Heavy, matte, with an inner cotton fleece. Cut to order in Cairo.</p></div>
+   <div class="cap" data-i="1"><span class="n">02 / 05 · Print</span><h2 class="serif">Keep it <i>real.</i></h2><p>The first design is pulled across the back, 30 × 30 cm.</p></div>
+   <div class="cap" data-i="2"><span class="n">03 / 05 · Second design</span><h2 class="serif">Too <i>smart</i> for this world.</h2><p>Same cloth, second print. Two designs in Drop 01, and only two.</p></div>
+   <div class="cap" data-i="3"><span class="n">04 / 05 · Proof</span><h2 class="serif">Its own <i>number.</i></h2><p>Every piece is registered to its owner with a serial number you can verify.</p></div>
+   <div class="cap" data-i="4"><span class="n">05 / 05 · Gone</span><h2 class="serif">200 each. Then <i>never</i> again.</h2><p>When the edition sells out, the screens are retired.</p></div>
+  </div>
+  <div class="hint" id="hint">Scroll to print</div>
+ </div>
+</section>
+
+<section class="st"><p class="serif">You just watched how it’s made. Now choose yours, while there are <i>still pieces left.</i></p></section>
+<section class="duo" id="designs">
+ <article class="pc"><div class="im"><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real hoodie, black, back" loading="lazy"></div><div class="tx"><div><h3 class="serif">Keep it real</h3><span>Hoodie EGP 1,900 · Crewneck EGP 1,700</span></div><a class="btn" href="#">Choose</a></div></article>
+ <article class="pc"><div class="im"><img src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART hoodie, hunter green, back" loading="lazy"></div><div class="tx"><div><h3 class="serif">Too SMART</h3><span>Hoodie EGP 1,900 · Crewneck EGP 1,700</span></div><a class="btn" href="#">Choose</a></div></article>
+</section>
+<section class="spec" id="spec"><div><b>100% Melton</b><span>cotton, inner fleece</span></div><div><b>380 g/m²</b><span>heavyweight</span></div><div><b>Double-needle</b><span>side-seamed, oversized</span></div><div><b>≤ 8 days</b><span>to your door · free online</span></div></section>
+<section class="end"><h2 class="serif">Own the <i>moment.</i></h2><a class="btn" href="#designs">Shop Drop 01</a></section>
+<footer><span>TEMPORARY · Cairo</span><span>Verify a piece · Policies</span></footer>
+
+<script>
+const q=new URLSearchParams(location.search),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PIN=q.has('p')?Math.min(1,Math.max(0,parseFloat(q.get('p'))||0)):null,STILL=q.has('still');
+if(STILL)document.body.classList.add('still');
+const $=id=>document.getElementById(id),track=$('track'),b1=$('b1'),p1=$('p1'),b2=$('b2'),p2=$('p2'),sq=$('sq'),tag=$('tag'),hh=$('hh'),bar=$('bar'),hint=$('hint'),bed=$('bed');
+const caps=[...document.querySelectorAll('.cap')];
+const seg=(p,a,b)=>Math.min(1,Math.max(0,(p-a)/(b-a)));
+const out=t=>1-Math.pow(1-t,3), io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let p=PIN??(STILL?.5:0),cur=-1;
+function draw(p){
+ bar.style.setProperty('--k',p);hh.style.opacity=1-seg(p,.02,.09);hint.style.opacity=p>.02?0:1;
+ // grow: the cloth rises into place
+ const g=out(seg(p,.0,.14));b1.style.opacity=.3+.7*g;b1.style.transform=`translateY(${(1-g)*18}%) scale(${.92+.08*g})`;
+ // draw: the squeegee pulls the first print top to bottom
+ const d1=io(seg(p,.2,.42));p1.style.clipPath=`inset(0 0 ${100-(22+30*d1)}% 0)`;p1.style.opacity=d1>0?1:0;if(d1===0)p1.style.clipPath='inset(0 0 100% 0)';if(d1===1)p1.style.clipPath='inset(0)';
+ const sqOn=(p>.19&&p<.43)||(p>.55&&p<.71);sq.style.opacity=sqOn?1:0;
+ // swap to the second garment, then pull the second print
+ const sw=seg(p,.46,.54);b1.style.opacity=(.3+.7*g)*(1-sw);p1.style.opacity=(d1>0?1:0)*Math.max(0,1-sw*2.2);b2.style.opacity=sw;
+ const d2=io(seg(p,.56,.7));p2.style.opacity=d2>0?1:0;p2.style.clipPath=d2>=1?'inset(0)':`inset(0 0 ${100-(22+30*d2)}% 0)`;
+ const y=sqOn?(p<.5?22+30*d1:22+30*d2):22;sq.style.top=y+'%';
+ // drop: the serial tag lands
+ const t=out(seg(p,.74,.84));tag.style.opacity=t;tag.style.translate=`0 ${(1-t)*-120}px`;
+ // the bed drifts slightly so the scene breathes
+ bed.style.translate=`-50% ${(seg(p,.86,1))*-3}vh`;
+ const idx=p<.07?-1:p<.18?0:p<.46?1:p<.72?2:p<.88?3:4;if(idx!==cur){cur=idx;caps.forEach((c,i)=>c.classList.toggle('on',i===idx))}
+}
+function target(){const r=track.getBoundingClientRect(),max=track.offsetHeight-innerHeight;return Math.min(1,Math.max(0,-r.top/max))}
+if(PIN!==null){track.style.height='100vh';document.body.style.overflow='hidden';draw(PIN)}
+else if(STILL){draw(.5)}
+else{(function loop(){requestAnimationFrame(loop);const t=target();p=RM?t:p+(t-p)*.1;draw(p)})()}
+</script>
+</body>
+</html>

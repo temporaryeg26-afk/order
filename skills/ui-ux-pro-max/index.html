@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>TEMPORARY — Drop 01</title>
+<!-- ui-ux-pro-max design system (retry, verified fit): style Brutalism · variance 8 · motion 7 · density 4.
+     Colours: primary #1C1917, accent #A16207, background #FAFAF9, border #D6D3D1. Type: Cormorant + Montserrat.
+     Effects: sharp corners, visible grid and borders, large blocks, bold type. Pattern: showcase, CTA in hero (sticky), after features, at the bottom. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;0,700;1,500&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#1C1917;--fg:#0C0A09;--bg:#FAFAF9;--card:#FFFFFF;--accent:#A16207;--muted:#E8ECF0;--mfg:#475569;--border:#1C1917;--soft:#D6D3D1}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.6 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;cursor:pointer}button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.c{font-family:Cormorant,serif;font-weight:700;letter-spacing:-.02em}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+/* grid frame */
+.frame{border-left:2px solid var(--border);border-right:2px solid var(--border);max-width:1440px;margin:0 auto;background:var(--bg)}
+.row{border-bottom:2px solid var(--border)}
+header.row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:stretch;position:sticky;top:0;z-index:30;background:var(--bg)}
+header .lg{font:700 22px/1 Montserrat;letter-spacing:.14em;padding:18px 22px;border-right:2px solid var(--border)}
+header nav{display:flex;align-items:center;gap:0}header nav a{display:flex;align-items:center;height:100%;padding:0 20px;font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border-right:2px solid var(--border);transition:background .15s}header nav a:hover{background:var(--muted)}
+header .bag{display:flex;align-items:center;gap:8px;padding:0 20px;font-weight:600;border-left:2px solid var(--border)}
+header .buy{display:flex;align-items:center;padding:0 26px;background:var(--primary);color:#fff;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;transition:background .15s}header .buy:hover{background:var(--accent)}
+/* hero: asymmetric blocks */
+.hero{display:grid;grid-template-columns:7fr 5fr;min-height:calc(100svh - 62px)}
+.hero .t{padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;justify-content:space-between;border-right:2px solid var(--border)}
+.hero h1{font-size:clamp(72px,10.5vw,176px);line-height:.82}
+.hero h1 span{display:block;font-style:italic;font-weight:500;color:var(--accent)}
+.hero .b{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;margin-top:32px}
+.hero .b p{font-size:18px;max-width:34ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 28px;border:2px solid var(--border);background:var(--primary);color:#fff;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .15s,color .15s,transform .15s}
+.btn:hover{background:var(--accent);border-color:var(--accent)}.btn:active{transform:translate(2px,2px)}
+.btn.o{background:var(--bg);color:var(--fg)}.btn.o:hover{background:var(--fg);color:#fff}
+.hero .p{position:relative;background:var(--card);display:grid;place-items:end center;overflow:hidden}
+.hero .p img{height:92%;position:relative;z-index:1}
+.hero .p .tag{position:absolute;top:0;left:0;z-index:2;background:var(--primary);color:#fff;padding:12px 16px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.hero .p .px{position:absolute;bottom:0;right:0;z-index:2;background:var(--bg);border-top:2px solid var(--border);border-left:2px solid var(--border);padding:14px 18px;font-weight:600}.hero .p .px b{display:block;font:700 34px/1 Cormorant}
+/* stock strip */
+.stock{display:grid;grid-template-columns:repeat(4,1fr)}
+.stock div{padding:22px;border-right:2px solid var(--border)}.stock div:last-child{border:0}
+.stock span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mfg)}.stock b{display:block;font:700 42px/1.05 Cormorant}
+/* features: big blocks, not equal cards */
+.feat{display:grid;grid-template-columns:repeat(12,1fr)}
+.f{padding:clamp(22px,3vw,40px);border-right:2px solid var(--border);border-bottom:2px solid var(--border);position:relative;min-height:260px}
+.f h3{font-size:clamp(34px,3.6vw,58px);line-height:.95;margin-bottom:12px}.f p{color:var(--mfg);max-width:36ch}
+.f .ic{width:34px;height:34px;color:var(--accent);margin-bottom:16px}
+.f1{grid-column:span 7;background:var(--primary);color:#fff}.f1 p{color:#D6D3D1}
+.f2{grid-column:span 5;border-right:0}
+.f3{grid-column:span 4}.f4{grid-column:span 4}.f5{grid-column:span 4;border-right:0}
+.f1 img{position:absolute;right:16px;bottom:0;height:88%;opacity:.95}
+.f1 .tx{position:relative;z-index:1;max-width:46%}
+/* two designs */
+.designs{display:grid;grid-template-columns:1fr 1fr}
+.d{border-right:2px solid var(--border);display:grid;grid-template-rows:auto 1fr auto}.d:last-child{border:0}
+.d .hd{display:flex;justify-content:space-between;align-items:baseline;padding:18px 22px;border-bottom:2px solid var(--border)}
+.d .hd h2{font-size:clamp(36px,3.6vw,56px);line-height:1}
+.d .im{display:grid;grid-template-columns:1fr 1fr;background:var(--card)}
+.d .im>div{display:grid;place-items:center;padding:22px;border-right:2px solid var(--border);min-height:440px}.d .im>div:last-child{border:0}
+.d .im img{max-height:420px;width:auto}
+.d .im .art{background:var(--primary)}
+.d .ft{display:flex;border-top:2px solid var(--border)}
+.d .ft a{flex:1;text-align:center;padding:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:14px;text-decoration:none;border-right:2px solid var(--border);transition:background .15s,color .15s}.d .ft a:last-child{border:0}.d .ft a:hover{background:var(--fg);color:#fff}
+/* proof */
+.proof{display:grid;grid-template-columns:4fr 8fr}
+.proof .l{padding:clamp(22px,3vw,40px);border-right:2px solid var(--border)}.proof .l h2{font-size:clamp(44px,5vw,80px);line-height:.92}
+.rvs{display:grid;grid-template-columns:repeat(3,1fr)}
+.rv{padding:26px;border-right:2px solid var(--border)}.rv:last-child{border:0}.rv q{display:block;font:600 24px/1.25 Cormorant;margin-bottom:16px}.rv span{font-size:13px;color:var(--mfg)}
+/* faq + final */
+.faq{display:grid;grid-template-columns:4fr 8fr}.faq .l{padding:clamp(22px,3vw,40px);border-right:2px solid var(--border)}.faq .l h2{font-size:clamp(44px,5vw,80px);line-height:.92}
+details{border-bottom:2px solid var(--border)}details:last-child{border:0}summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:22px 26px;font-weight:600;font-size:18px;cursor:pointer;min-height:44px}summary:after{content:"+";font:700 28px Cormorant}details[open] summary:after{content:"−"}details p{padding:0 26px 22px;color:var(--mfg);max-width:62ch}
+.final{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;padding:clamp(28px,4vw,56px);background:var(--accent);color:#fff}.final h2{font-size:clamp(56px,8vw,130px);line-height:.85}
+.final .btn{background:var(--fg);border-color:var(--fg)}.final .btn:hover{background:#fff;color:var(--fg);border-color:#fff}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px 22px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.sticky{display:none}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;background:var(--fg);color:#fff}
+@media(max-width:960px){header nav{display:none}header.row{grid-template-columns:1fr auto auto}.hero,.designs,.proof,.faq,.final{grid-template-columns:1fr}.hero .t{border-right:0;border-bottom:2px solid var(--border)}.hero .p{min-height:70svh}.hero .b{grid-template-columns:1fr}
+ .stock{grid-template-columns:1fr 1fr}.stock div:nth-child(2){border-right:0}.stock div:nth-child(-n+2){border-bottom:2px solid var(--border)}
+ .f1,.f2,.f3,.f4,.f5{grid-column:span 12;border-right:0}.f1 .tx{max-width:60%}.d{border-right:0;border-bottom:2px solid var(--border)}.d .im>div{min-height:300px}.d .im img{max-height:280px}.proof .l,.faq .l{border-right:0;border-bottom:2px solid var(--border)}.rvs{grid-template-columns:1fr}.rv{border-right:0;border-bottom:2px solid var(--border)}
+ .sticky{display:flex;position:fixed;inset:auto 0 0;z-index:40;border-top:2px solid var(--border);background:var(--bg)}.sticky span{flex:1;padding:14px 16px;font-weight:600}.sticky a{display:flex;align-items:center;padding:0 22px;background:var(--primary);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.06em;text-decoration:none}.pvtag{bottom:64px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pvtag">Preview · ui-ux-pro-max</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+ <symbol id="lyr" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+ <symbol id="shd" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+ <symbol id="trk" viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+</svg>
+<div class="frame">
+<header class="row"><span class="lg">TEMPORARY</span><nav aria-label="Main"><a href="#designs">Designs</a><a href="#why">Why 1,900</a><a href="#faq">FAQ</a></nav><span class="bag"><svg class="ic"><use href="#bag"/></svg>0</span><a class="buy" href="#designs">Shop</a></header>
+
+<section class="row hero">
+ <div class="t"><h1 class="c">Everything is <span>temporary.</span></h1>
+  <div class="b"><p>Two designs. 200 of each, made to order in Cairo in heavy Melton cotton. Never restocked.</p><a class="btn" href="#designs">Shop Drop 01</a></div></div>
+ <div class="p"><span class="tag">Drop 01</span><img src="../../assets/lux/hoodie-black-kir-back.webp" alt="Keep it real hoodie, black, back"><div class="px">Hoodie<b>EGP 1,900</b></div></div>
+</section>
+
+<section class="row stock" aria-label="Edition">
+ <div><span>Designs</span><b>2</b></div><div><span>Pieces each</span><b>200</b></div><div><span>Restocks</span><b>0</b></div><div><span>Delivery</span><b>≤ 8 days</b></div>
+</section>
+
+<section class="row feat" id="why">
+ <div class="f f1"><div class="tx"><svg class="ic"><use href="#lyr"/></svg><h3 class="c">380 grams of Melton cotton.</h3><p>Dense, matte and warm, with an inner cotton fleece. The reason it costs EGP 1,900.</p></div><img src="../../assets/lux/hoodie-black-front.webp" alt="" loading="lazy"></div>
+ <div class="f f2"><svg class="ic"><use href="#pin"/></svg><h3 class="c">Made to order, in Cairo.</h3><p>Nothing sits in a warehouse. Your piece is made after you order it.</p></div>
+ <div class="f f3"><svg class="ic"><use href="#shd"/></svg><h3 class="c">Serial number.</h3><p>Every piece gets its own, sent after delivery, verifiable on this site.</p></div>
+ <div class="f f4"><h3 class="c">Side-seamed. Double-needle.</h3><p>Oversized, boxy, built to hold its shape.</p></div>
+ <div class="f f5"><svg class="ic"><use href="#trk"/></svg><h3 class="c">At your door in 8 days.</h3><p>Made to order and delivered within up to 8 working days.</p></div>
+</section>
+
+<section class="row designs" id="designs">
+ <article class="d"><div class="hd"><h2 class="c">Keep it real</h2><span>200 pieces</span></div><div class="im"><div class="art"><img src="../../designs/Keep%20it%20real-w640.webp" alt="Keep it real artwork" loading="lazy"></div><div><img src="../../assets/lux/hoodie-white-kir-back.webp" alt="Keep it real on a white hoodie" loading="lazy"></div></div><div class="ft"><a href="#">Hoodie · 1,900</a><a href="#">Crewneck · 1,700</a></div></article>
+ <article class="d"><div class="hd"><h2 class="c">Too SMART</h2><span>200 pieces</span></div><div class="im"><div class="art"><img src="../../designs/Too%20SMART-w640.webp" alt="Too SMART for this world artwork" loading="lazy"></div><div><img src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART on a hunter green hoodie" loading="lazy"></div></div><div class="ft"><a href="#">Hoodie · 1,900</a><a href="#">Crewneck · 1,700</a></div></article>
+</section>
+
+<section class="row proof"><div class="l"><h2 class="c">Worn. Reviewed.</h2></div><div class="rvs"><div class="rv"><q>[Real approved review]</q><span>Name · product · date</span></div><div class="rv"><q>[Real approved review]</q><span>Name · product · date</span></div><div class="rv"><q dir="rtl">[تقييم حقيقي]</q><span>Name · product · date</span></div></div></section>
+
+<section class="row faq" id="faq"><div class="l"><h2 class="c">Before you buy.</h2></div><div>
+ <details><summary>What size should I take?</summary><p>It’s oversized. Size L measures 62 cm wide and 73 cm long. Our ambassadors Carolina and Tarek both wear L.</p></details>
+ <details><summary>Will it come back?</summary><p>No. 200 of each design, then the design goes into the archive.</p></details>
+ <details><summary>How do I pay?</summary><p>Online with card or wallet (free delivery), or cash on delivery.</p></details>
+ <details><summary>How do I know it’s real?</summary><p>Each piece gets a serial number after delivery that you can verify on this site.</p></details>
+</div></section>
+
+<section class="row final"><h2 class="c">Before it’s gone.</h2><a class="btn" href="#designs">Shop Drop 01</a></section>
+<footer><span>TEMPORARY · Cairo · 2026</span><span>Verify · Policies · Contact</span></footer>
+</div>
+<div class="sticky"><span>Drop 01 · from EGP 1,700</span><a href="#designs">Shop</a></div>
+</body>
+</html>

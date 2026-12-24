@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>TEMPORARY — The workshop</title>
+<!-- Impeccable · new-work (persuade). Roll ran degraded (no catalog); assigned direction 7 of 7:
+     "The Cairo workshop" — made-to-order pattern paper, chalk marks, measurement lines, a working order ticket, a woven care label, a hang tag. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#E6D8BC;--paper2:#DCCBA9;--grid:rgba(120,92,52,.16);--ink:#2B241C;--ink2:#5E3F1F;--chalk:#FBF6EC;--thread:#A8232E;--card:#F6EFE1;--e:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font:400 17px/1.55 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(rgba(120,92,52,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,92,52,.07) 1px,transparent 1px);
+ background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+::selection{background:var(--thread);color:var(--chalk)}
+a{color:inherit;text-underline-offset:.2em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--thread);outline-offset:3px}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.w{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
+/* stub nav */
+.stub{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px clamp(18px,4vw,48px);border-bottom:2px dashed rgba(43,36,28,.35)}
+.stub b{font:700 26px/1 'Barlow Condensed';letter-spacing:.06em}
+.stub nav{display:flex;gap:26px;font-weight:500;font-size:15px}.stub nav a{text-decoration:none}.stub nav a:hover{text-decoration:underline}
+/* cutting table */
+.table{display:grid;grid-template-columns:1.25fr .9fr;gap:clamp(24px,4vw,64px);align-items:start;padding-block:clamp(28px,5vw,64px) clamp(48px,7vw,96px)}
+.cut{position:relative}
+.cut h1{font:700 clamp(56px,7.4vw,112px)/.86 'Barlow Condensed';text-transform:uppercase;letter-spacing:-.005em;max-width:10ch}
+.cut h1 em{font-style:normal;color:var(--thread)}
+.cut .lede{font-size:19px;max-width:34ch;margin:18px 0 0;color:var(--ink2)}
+.lay{position:relative;margin-top:28px;display:grid;place-items:center;min-height:560px}
+.lay .fit{position:relative;display:inline-block}.lay img{display:block;position:relative;z-index:1;height:min(72svh,640px);filter:drop-shadow(0 18px 18px rgba(43,36,28,.28));transition:opacity .35s var(--e)}
+.lay svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}
+.lbl{font-size:30px!important}.chalk{stroke-width:3!important;vector-effect:non-scaling-stroke}
+.chalk{stroke:var(--chalk);stroke-width:2;fill:none;stroke-linecap:round;stroke-dasharray:6 6}
+.chalk.solid{stroke-dasharray:none}
+.lbl{font:500 14px 'IBM Plex Mono',monospace;fill:var(--ink)}
+.lbl.bg{paint-order:stroke;stroke:var(--paper);stroke-width:5px}
+/* the order ticket */
+.ticket{position:sticky;top:20px;background:var(--card);border-radius:4px;box-shadow:0 1px 0 rgba(43,36,28,.08),0 18px 40px -18px rgba(43,36,28,.45);padding:26px 26px 22px;
+ -webkit-mask:radial-gradient(circle 9px at 0 120px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 120px,#0000 98%,#000) right/51% 100% no-repeat;
+         mask:radial-gradient(circle 9px at 0 120px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 120px,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .hd{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:18px;border-bottom:2px dashed rgba(43,36,28,.3);margin-bottom:18px;min-height:96px}
+.ticket .hd b{font:700 30px/1 'Barlow Condensed';letter-spacing:.04em}
+.ticket .hd span{font-size:13px;color:var(--ink2);text-align:right}
+fieldset{border:0;margin:0 0 18px}
+legend{font:600 13px 'Barlow Condensed';letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative}
+.opts input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.opts span{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border:1.5px solid rgba(43,36,28,.35);border-radius:3px;font-weight:500;transition:background .25s,border-color .25s,color .25s}
+.opts input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--chalk)}
+.opts input:focus-visible+span{outline:2px solid var(--thread);outline-offset:2px}
+.opts label:hover span{border-color:var(--ink)}
+.sw{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px dashed rgba(43,36,28,.3);padding-top:16px;margin-top:4px}
+.total b{font:700 40px/1 'Barlow Condensed'}
+.go{width:100%;margin-top:14px;min-height:56px;border:0;border-radius:3px;background:var(--thread);color:var(--chalk);font:700 20px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;transition:transform .3s var(--e),box-shadow .3s var(--e)}
+.go:hover{transform:translateY(-2px);box-shadow:0 12px 22px -10px rgba(168,35,46,.7)}
+.go:active{transform:none}
+.small{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.5}
+/* tape: the process */
+.tape{position:relative;padding:clamp(48px,7vw,96px) 0;border-top:2px dashed rgba(43,36,28,.35)}
+.tape h2,.screens h2,.label h2{font:700 clamp(40px,5vw,76px)/.9 'Barlow Condensed';text-transform:uppercase;max-width:14ch}
+.rule{position:relative;margin-top:44px;height:46px;background:#E9C547;border-radius:2px;box-shadow:0 8px 16px -10px rgba(43,36,28,.6);
+ background-image:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10px),repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 100px);background-size:100% 12px,100% 22px;background-repeat:no-repeat}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);margin-top:0}
+.steps li{list-style:none;padding:20px 22px 0 0;position:relative}
+.steps li:before{content:"";position:absolute;top:-16px;left:0;width:2px;height:30px;background:var(--thread)}
+.steps .cm{font:500 13px 'IBM Plex Mono';color:var(--thread)}
+.steps b{display:block;font:700 26px/1.05 'Barlow Condensed';text-transform:uppercase;margin:6px 0}
+.steps p{color:var(--ink2);font-size:16px;max-width:30ch}
+/* print screens */
+.screens{padding:clamp(48px,7vw,96px) 0;border-top:2px dashed rgba(43,36,28,.35)}
+.proofs{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,40px);margin-top:40px}
+.proof{position:relative;background:#14110E;padding:clamp(28px,4vw,56px);display:grid;place-items:center;border-radius:2px}
+.proof img{max-height:62svh;width:auto}
+.proof:before,.proof:after{content:"";position:absolute;width:26px;height:26px;border:1.5px solid rgba(251,246,236,.55);border-radius:50%;background:linear-gradient(rgba(251,246,236,.55),rgba(251,246,236,.55)) center/1.5px 100% no-repeat,linear-gradient(90deg,rgba(251,246,236,.55),rgba(251,246,236,.55)) center/100% 1.5px no-repeat}
+.proof:before{top:14px;left:14px}.proof:after{bottom:14px;right:14px}
+.proof figcaption{position:absolute;left:18px;bottom:14px;font:500 12px 'IBM Plex Mono';color:#CFC4B2}
+.cap2{display:flex;justify-content:space-between;gap:16px;margin-top:12px;font-weight:500}.cap2 span{color:var(--ink2)}
+/* woven label + hang tag */
+.label{padding:clamp(48px,7vw,96px) 0;border-top:2px dashed rgba(43,36,28,.35);display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px);align-items:center}
+.woven{background:#1E1A16;color:#EFE6D4;border-radius:3px;padding:26px 30px;max-width:460px;box-shadow:0 18px 30px -18px rgba(0,0,0,.6);
+ background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.woven b{display:block;font:700 30px 'Barlow Condensed';letter-spacing:.3em;text-align:center;padding-bottom:14px;border-bottom:1px solid rgba(239,230,212,.25);margin-bottom:14px}
+.woven dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:15px}.woven dt{color:#B8AC98}
+.tag{justify-self:center;position:relative;width:min(300px,80vw);background:var(--card);border-radius:6px 6px 4px 4px;padding:56px 26px 26px;box-shadow:0 20px 30px -18px rgba(43,36,28,.6);transform:rotate(-4deg);transition:transform .8s var(--e)}
+.tag:hover{transform:rotate(1deg)}
+.tag:before{content:"";position:absolute;top:18px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--paper);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.tag .sn{font:500 22px 'IBM Plex Mono';letter-spacing:.06em;margin:14px 0 6px}
+.tag p{font-size:14px;color:var(--ink2)}
+footer{border-top:2px dashed rgba(43,36,28,.35);padding:22px clamp(18px,4vw,48px);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--ink2)}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:99;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--ink);color:var(--chalk)}
+@media(max-width:900px){.table,.label{grid-template-columns:1fr}.ticket{position:static}.steps{grid-template-columns:1fr 1fr;row-gap:30px}.proofs{grid-template-columns:1fr}.lay{min-height:auto}.lay img{height:60svh}.stub nav{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="pvtag">Preview · Impeccable</div>
+<header class="stub"><b>TEMPORARY</b><nav aria-label="Main"><a href="#order">Order</a><a href="#made">How it’s made</a><a href="#prints">The prints</a><a href="#label">Label</a></nav><span class="num" style="font-size:13px">Workshop · Cairo</span></header>
+
+<main>
+<section class="w table">
+ <div class="cut">
+  <h1>Everything is <em>temporary.</em></h1>
+  <p class="lede">Each piece is cut and made to order in Cairo. Two designs, 200 of each. When a design is gone, we never make it again.</p>
+  <div class="lay" id="lay"><div class="fit">
+   <img id="garment" src="../../assets/lux/hoodie-black-kir-back.webp" alt="The hoodie you are ordering, back view">
+   <svg viewBox="0 0 486 1407" preserveAspectRatio="none" aria-hidden="true">
+    <line class="chalk solid" x1="58" y1="232" x2="428" y2="232"/><line class="chalk solid" x1="58" y1="212" x2="58" y2="252"/><line class="chalk solid" x1="428" y1="212" x2="428" y2="252"/>
+    <text class="lbl bg" x="243" y="200" text-anchor="middle">62 cm · L</text>
+    <line class="chalk solid" x1="478" y1="232" x2="478" y2="690"/><line class="chalk solid" x1="462" y1="232" x2="494" y2="232"/><line class="chalk solid" x1="462" y1="690" x2="494" y2="690"/>
+    <text class="lbl bg" x="500" y="470">73 cm</text>
+    <rect class="chalk" x="140" y="300" width="206" height="250" rx="2"/>
+   </svg></div>
+  </div>
+ </div>
+
+ <aside class="ticket" id="order" aria-label="Order ticket">
+  <div class="hd"><b>Order ticket</b><span>Number given<br>when you order</span></div>
+  <form id="f" onsubmit="event.preventDefault();document.getElementById('msg').textContent='Preview only: this would add your piece to the bag.'">
+   <fieldset><legend>Design</legend><div class="opts">
+    <label><input type="radio" name="d" value="kir" checked><span>Keep it real</span></label>
+    <label><input type="radio" name="d" value="ts"><span>Too SMART</span></label></div></fieldset>
+   <fieldset><legend>Garment</legend><div class="opts">
+    <label><input type="radio" name="g" value="hoodie" checked><span>Hoodie · 1,900</span></label>
+    <label><input type="radio" name="g" value="crew"><span>Crewneck · 1,700</span></label></div></fieldset>
+   <fieldset><legend>Colour</legend><div class="opts" id="cols"></div></fieldset>
+   <fieldset><legend>Size</legend><div class="opts">
+    <label><input type="radio" name="s" value="S"><span>S</span></label><label><input type="radio" name="s" value="M"><span>M</span></label><label><input type="radio" name="s" value="L" checked><span>L</span></label><label><input type="radio" name="s" value="XL"><span>XL</span></label></div></fieldset>
+   <div class="total"><span>Total</span><b id="tot">EGP 1,900</b></div>
+   <button class="go" type="submit">Place order</button>
+   <p class="small" id="msg">Free delivery when you pay online, or cash on delivery. With you within up to 8 working days.</p>
+  </form>
+ </aside>
+</section>
+
+<section class="w tape" id="made">
+ <h2>Made for you, not for a shelf.</h2>
+ <div class="rule" aria-hidden="true"></div>
+ <ol class="steps">
+  <li><span class="cm num">0 cm</span><b>You order</b><p>Pick the design, garment, colour and size. Your order gets its own number.</p></li>
+  <li><span class="cm num">100 cm</span><b>We cut</b><p>100% Melton cotton, 380 g/m², with an inner cotton fleece.</p></li>
+  <li><span class="cm num">200 cm</span><b>We sew and print</b><p>Side seams, double-needle stitching, the design across the back.</p></li>
+  <li><span class="cm num">300 cm</span><b>It reaches you</b><p>Within up to 8 working days, with a serial number sent after delivery.</p></li>
+ </ol>
+</section>
+
+<section class="w screens" id="prints">
+ <h2>Two prints. Then the screens are retired.</h2>
+ <div class="proofs">
+  <div><figure class="proof"><img src="../../designs/Keep%20it%20real.webp" alt="Keep it real artwork" loading="lazy"><figcaption>Proof · Keep it real</figcaption></figure><div class="cap2"><b>Keep it real</b><span>Stay true in a world that keeps shifting.</span></div></div>
+  <div><figure class="proof"><img src="../../designs/Too%20SMART.webp" alt="Too SMART for this world artwork" loading="lazy"><figcaption>Proof · Too SMART</figcaption></figure><div class="cap2"><b>Too SMART for this world</b><span>A mind that sees more.</span></div></div>
+ </div>
+</section>
+
+<section class="w label" id="label">
+ <div><h2 style="margin-bottom:30px">The label inside.</h2>
+  <div class="woven"><b>TEMPORARY</b><dl><dt>Fabric</dt><dd>100% Melton cotton</dd><dt>Weight</dt><dd>380 g/m², inner cotton fleece</dd><dt>Fit</dt><dd>Oversized, side-seamed</dd><dt>Seams</dt><dd>Double-needle</dd><dt>Made</dt><dd>To order, in Cairo</dd></dl></div></div>
+ <div class="tag"><span class="cond" style="font-weight:700;font-size:18px;letter-spacing:.2em">TEMPORARY</span><div class="sn num">TMP-•••-••••</div><p>Your serial number is written here after delivery. Enter it on this site to prove the piece is yours.</p></div>
+</section>
+</main>
+<footer><span>TEMPORARY · Cairo</span><span>Verify a piece · Size guide · Policies</span></footer>
+
+<script>
+const C={hoodie:{black:'#151515',huntergreen:'#2F4A35',white:'#F4F1EC',brown:'#4B2E22',silver:'#A6A6A6'},crew:{black:'#151515',brown:'#4B2E22'}};
+const IMG={'hoodie-black-kir':'hoodie-black-kir-back','hoodie-black-ts':'hoodie-black-ts-back','hoodie-huntergreen-ts':'hoodie-huntergreen-ts-back','hoodie-white-kir':'hoodie-white-kir-back','hoodie-brown-kir':'hoodie-brown-kir-back','hoodie-silver-ts':'hoodie-silver-ts-back','crew-brown-kir':'crew-brown-kir-back','crew-black-ts':'crew-black-ts-back'};
+const NAMES={black:'Black',huntergreen:'Hunter green',white:'White',brown:'Brown',silver:'Silver'};
+const f=document.getElementById('f'),cols=document.getElementById('cols'),img=document.getElementById('garment'),tot=document.getElementById('tot');
+function paint(keep){const g=f.g.value;const cur=keep||(f.c&&f.c.value);cols.innerHTML=Object.keys(C[g]).map((k,i)=>`<label><input type="radio" name="c" value="${k}" ${k===cur||(!C[g][cur]&&i===0)?'checked':''}><span><i class="sw" style="background:${C[g][k]}"></i>${NAMES[k]}</span></label>`).join('');update()}
+function update(){const g=f.g.value,d=f.d.value,c=f.c.value;tot.textContent='EGP '+(g==='hoodie'?'1,900':'1,700');
+ const key=IMG[`${g}-${c}-${d}`]||IMG[`${g}-black-${d}`]||IMG[`hoodie-black-${d}`];
+ img.style.opacity=0;setTimeout(()=>{img.src='../../assets/lux/'+key+'.webp';img.onload=()=>img.style.opacity=1},180)}
+f.addEventListener('change',e=>{if(e.target.name==='g')paint();else update()});paint('black');
+</script>
+</body>
+</html>

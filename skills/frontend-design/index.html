@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="description" content="TEMPORARY Drop 01. Two designs, 200 of each, never restocked.">
+<title>TEMPORARY — The edition</title>
+<!-- frontend-design plan
+ Subject: a limited streetwear drop where every piece is one of 200 and gets its own serial number.
+ Memorable element: the edition sheet — 200 numbered cells, one per piece. Everything else stays quiet.
+ Colour (taken from the garment colourways, not a default): hunter #1F3327, silver #D6D9D3, brown #7B5B44, bone #EFEDE6, ink #0C0F0D.
+ Type: Big Shoulders Display (numerals, condensed like a stencilled tag) + Public Sans (body). Sentence case, no eyebrows.
+ Layout: left-aligned, asymmetric. Hero = sheet left, garment right. Motion only on user action (picking a cell, switching a design).
+ Review: first draft was black + one acid accent (trait 2) → changed to the hunter/silver colourway palette. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--hunter:#1F3327;--silver:#D6D9D3;--brown:#7B5B44;--bone:#EFEDE6;--ink:#0C0F0D;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--hunter);color:var(--silver);font:400 17px/1.6 'Public Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
+.n{font-family:'Big Shoulders Display',sans-serif;font-weight:800;line-height:.86;letter-spacing:-.01em}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(18px,4vw,56px)}
+header .n{font-size:26px;color:var(--bone)}
+header nav{display:flex;gap:26px;font-size:15px}header nav a{text-decoration:none;opacity:.8}header nav a:hover{opacity:1}
+.bag{font-weight:600;text-decoration:none;border-bottom:1.5px solid}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,64px);padding:4vh clamp(18px,4vw,56px) 10vh;align-items:start}
+.hero h1{font-size:clamp(64px,9.5vw,170px);color:var(--bone);margin-bottom:22px}
+.hero .lede{max-width:46ch;font-size:19px;margin-bottom:30px}
+.sheet{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;max-width:760px}
+.sheet button{aspect-ratio:1;border:0;background:rgba(214,217,211,.09);color:rgba(214,217,211,.55);font:500 clamp(7px,.62vw,10px)/1 'Big Shoulders Display';cursor:pointer;transition:background .25s,color .25s}
+.sheet button:hover{background:rgba(214,217,211,.22);color:var(--bone)}
+.sheet button[aria-pressed=true]{background:var(--bone);color:var(--ink)}
+.readout{display:flex;gap:28px;align-items:baseline;margin-top:22px;flex-wrap:wrap}
+.readout .big{font-size:clamp(54px,6vw,96px);color:var(--bone)}
+.readout p{max-width:34ch;font-size:15px}
+.fig{position:relative;background:var(--ink);border-radius:4px;overflow:hidden;aspect-ratio:4/5}
+.fig img{position:absolute;inset:6% 0 0;height:94%;left:50%;translate:-50% 0;transition:opacity .5s var(--e)}
+.tag{position:absolute;right:16px;top:16px;background:var(--bone);color:var(--ink);padding:10px 12px 12px;border-radius:2px;font-size:12px;line-height:1.3;rotate:3deg;transition:rotate .5s var(--e)}
+.tag b{display:block;font:800 26px/1 'Big Shoulders Display'}
+.switch{display:flex;gap:0;margin-top:14px;border:1.5px solid var(--silver);border-radius:2px;width:fit-content}
+.switch button{background:none;border:0;color:var(--silver);font:600 15px 'Public Sans';padding:12px 18px;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--silver);color:var(--hunter)}
+/* rules */
+.rules{background:var(--bone);color:var(--ink);padding:14vh clamp(18px,4vw,56px)}
+.rules h2{font-size:clamp(44px,6vw,100px);max-width:13ch;margin-bottom:8vh}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,3vw,40px);counter-reset:s}
+.steps li{list-style:none;border-top:2px solid var(--ink);padding-top:16px}
+.steps li:before{counter-increment:s;content:counter(s);display:block;font:800 52px/1 'Big Shoulders Display';color:var(--brown);margin-bottom:12px}
+.steps b{display:block;font-size:19px;margin-bottom:6px}
+.steps p{font-size:15.5px;color:#3B3F3C}
+/* cloth */
+.cloth{display:grid;grid-template-columns:5fr 7fr;gap:5vw;padding:14vh clamp(18px,4vw,56px)}
+.cloth h2{font-size:clamp(44px,6vw,100px);color:var(--bone)}
+.cloth dl{display:grid;grid-template-columns:auto 1fr;gap:0 32px;align-self:end}
+.cloth dt,.cloth dd{padding:16px 0;border-bottom:1px solid rgba(214,217,211,.25)}
+.cloth dt{color:rgba(214,217,211,.7)}.cloth dd{color:var(--bone)}
+/* buy */
+.buy{background:var(--brown);color:var(--bone);padding:14vh clamp(18px,4vw,56px);display:flex;justify-content:space-between;align-items:end;gap:32px;flex-wrap:wrap}
+.buy h2{font-size:clamp(56px,9vw,160px)}
+.buy .price{font-size:18px;margin-top:14px}
+.btn{display:inline-block;background:var(--bone);color:var(--ink);text-decoration:none;font-weight:600;padding:20px 34px;border-radius:2px;transition:background .3s}
+.btn:hover{background:#fff}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:22px clamp(18px,4vw,56px);font-size:14px;opacity:.75}
+.pvtag{position:fixed;right:12px;bottom:12px;z-index:9;font:600 11px system-ui;padding:8px 12px;border-radius:999px;background:var(--ink);color:var(--bone)}
+@media(max-width:860px){header nav{display:none}.hero{grid-template-columns:1fr}.fig{order:-1;aspect-ratio:1}.sheet{grid-template-columns:repeat(10,1fr)}.sheet button{font-size:10px}.steps{grid-template-columns:1fr 1fr}.cloth{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pvtag">Preview · frontend-design</div>
+<header><span class="n">TEMPORARY</span><nav aria-label="Main"><a href="#how">How a drop works</a><a href="#cloth">The cloth</a></nav><a class="bag" href="#buy">Bag (0)</a></header>
+
+<section class="hero">
+ <div>
+  <h1 class="n">200 of each.<br>Then never again.</h1>
+  <p class="lede">Every piece in Drop 01 is one of 200. Pick a number on the sheet to see how yours will be registered.</p>
+  <div class="sheet" id="sheet" role="group" aria-label="The 200 pieces of one design"></div>
+  <div class="readout"><span class="big n" id="big">087</span><p id="say">Piece 087 of 200. Its serial number is sent to the owner after delivery.</p></div>
+ </div>
+ <div>
+  <div class="fig"><img id="garment" src="../../assets/lux/hoodie-huntergreen-ts-back.webp" alt="Too SMART hoodie in hunter green, back view"><div class="tag" id="tag">TEMPORARY<b id="tagn">087 / 200</b><span id="tagd">Too SMART</span></div></div>
+  <div class="switch" role="group" aria-label="Design"><button aria-pressed="true" data-d="ts">Too SMART</button><button aria-pressed="false" data-d="kir">Keep it real</button></div>
+ </div>
+</section>
+
+<section class="rules" id="how">
+ <h2 class="n">How a drop works</h2>
+ <ol class="steps">
+  <li><b>You order</b><p>Pick a design, colour and size. Hoodie EGP 1,900, crewneck EGP 1,700.</p></li>
+  <li><b>We make it</b><p>Your piece is made to order in Cairo once the order is in.</p></li>
+  <li><b>It arrives</b><p>Delivered within up to 8 working days.</p></li>
+  <li><b>It is registered</b><p>You receive its serial number. At 200, the design closes for good.</p></li>
+ </ol>
+</section>
+
+<section class="cloth" id="cloth">
+ <h2 class="n">The cloth</h2>
+ <dl><dt>Fabric</dt><dd>100% Melton cotton</dd><dt>Weight</dt><dd>380 g/m² with an inner cotton fleece</dd><dt>Construction</dt><dd>Side-seamed, double-needle stitched</dd><dt>Fit</dt><dd>Oversized. Size L is 62 cm wide and 73 cm long</dd></dl>
+</section>
+
+<section class="buy" id="buy"><div><h2 class="n">Choose your number.</h2><p class="price">Hoodie EGP 1,900 · Crewneck EGP 1,700</p></div><a class="btn" href="#">Shop Drop 01</a></section>
+<footer><span>TEMPORARY, Cairo</span><span>Verify a piece</span></footer>
+
+<script>
+(()=>{
+ const sheet=document.getElementById('sheet'),big=document.getElementById('big'),say=document.getElementById('say'),tagn=document.getElementById('tagn'),tag=document.getElementById('tag');
+ const pad=n=>String(n).padStart(3,'0');let cur=87;
+ for(let i=1;i<=200;i++){const b=document.createElement('button');b.textContent=pad(i);b.setAttribute('aria-label','Piece '+i+' of 200');b.setAttribute('aria-pressed',i===cur);b.onclick=()=>pick(i,b);sheet.appendChild(b)}
+ function pick(i,b){sheet.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');cur=i;
+  big.textContent=pad(i);say.textContent='Piece '+pad(i)+' of 200. Its serial number is sent to the owner after delivery.';tagn.textContent=pad(i)+' / 200';
+  tag.style.rotate=(i%2?3:-3)+'deg'}
+ const img=document.getElementById('garment'),tagd=document.getElementById('tagd');
+ const D={ts:['hoodie-huntergreen-ts-back.webp','Too SMART hoodie in hunter green, back view','Too SMART'],kir:['hoodie-brown-kir-back.webp','Keep it real hoodie in brown, back view','Keep it real']};
+ document.querySelectorAll('.switch button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.switch button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const d=D[b.dataset.d];img.style.opacity=0;setTimeout(()=>{img.src='../../assets/lux/'+d[0];img.alt=d[1];tagd.textContent=d[2];img.style.opacity=1},250)});
+})();
+</script>
+</body>
+</html>

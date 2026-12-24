@@ -1,0 +1,594 @@
+{
+ "format": "taste-look/1",
+ "kind": "product",
+ "views": [
+  {
+   "height": 900,
+   "width": 1440,
+   "reduced": false,
+   "scroll": 6960,
+   "firstBytes": 83001,
+   "samples": 29,
+   "shape": {
+    "type": [
+     216,
+     400,
+     110,
+     0
+    ],
+    "menu": [
+     [
+      80,
+      6,
+      9,
+      4
+     ],
+     [
+      90,
+      7,
+      2,
+      2
+     ],
+     [
+      94,
+      7,
+      2,
+      2
+     ]
+    ],
+    "heading": [
+     4,
+     31,
+     92,
+     53
+    ],
+    "media": null,
+    "action": [
+     83,
+     87,
+     13,
+     7
+    ],
+    "rhythm": [
+     100
+    ],
+    "tones": [
+     29,
+     29,
+     29,
+     29,
+     28,
+     28,
+     21,
+     21,
+     18,
+     18,
+     22,
+     29,
+     20,
+     17,
+     19,
+     18,
+     26,
+     29,
+     25,
+     24,
+     25,
+     25,
+     29,
+     23
+    ],
+    "accent": 0
+   },
+   "controls": 6,
+   "findings": [
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "section:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#fit > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#order > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "fix",
+     "code": "resource",
+     "where": "browser",
+     "what": "Image returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "image": 3,
+    "placeholder": 3
+   },
+   "inspectMs": 266,
+   "image": "desktop.jpg",
+   "frames": [
+    0,
+    867,
+    1734,
+    2600,
+    3467,
+    4334,
+    5201,
+    6067,
+    6960
+   ],
+   "elapsedMs": 877
+  },
+  {
+   "height": 844,
+   "width": 390,
+   "reduced": false,
+   "scroll": 5978,
+   "firstBytes": 82974,
+   "samples": 29,
+   "shape": {
+    "type": [
+     59,
+     400,
+     110,
+     0
+    ],
+    "menu": [
+     [
+      5,
+      10,
+      25,
+      5
+     ],
+     [
+      55,
+      10,
+      7,
+      5
+     ],
+     [
+      88,
+      10,
+      7,
+      5
+     ]
+    ],
+    "heading": [
+     5,
+     38,
+     90,
+     15
+    ],
+    "media": null,
+    "action": [
+     5,
+     92,
+     42,
+     6
+    ],
+    "rhythm": [
+     100
+    ]
+   },
+   "controls": 6,
+   "findings": [
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "section:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#fit > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#order > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "fix",
+     "code": "resource",
+     "where": "browser",
+     "what": "Image returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "image": 1,
+    "placeholder": 3
+   },
+   "inspectMs": 157,
+   "image": "phone.jpg",
+   "frames": [
+    0,
+    1175,
+    2350,
+    3526,
+    4701,
+    5978
+   ],
+   "elapsedMs": 520
+  },
+  {
+   "height": 768,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 5309,
+   "firstBytes": 82992,
+   "samples": 29,
+   "shape": {
+    "type": [
+     154,
+     400,
+     110,
+     0
+    ],
+    "menu": [
+     [
+      80,
+      5,
+      11,
+      4
+     ],
+     [
+      93,
+      6,
+      3,
+      3
+     ],
+     [
+      93,
+      10,
+      3,
+      3
+     ]
+    ],
+    "heading": [
+     4,
+     42,
+     92,
+     44
+    ],
+    "media": null,
+    "action": [
+     83,
+     88,
+     13,
+     7
+    ],
+    "rhythm": [
+     100
+    ]
+   },
+   "controls": 6,
+   "findings": [
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(3) > section:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "section:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#fit > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#order > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "fix",
+     "code": "resource",
+     "where": "browser",
+     "what": "Image returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "image": 4,
+    "placeholder": 3
+   },
+   "inspectMs": 156,
+   "image": "1024x768.jpg",
+   "elapsedMs": 188
+  },
+  {
+   "height": 1024,
+   "width": 768,
+   "reduced": false,
+   "scroll": 4827,
+   "firstBytes": 82992,
+   "samples": 29,
+   "shape": {
+    "type": [
+     115,
+     400,
+     110,
+     0
+    ],
+    "menu": [
+     [
+      76,
+      3,
+      14,
+      3
+     ],
+     [
+      92,
+      3,
+      4,
+      2
+     ],
+     [
+      93,
+      6,
+      4,
+      2
+     ]
+    ],
+    "heading": [
+     4,
+     66,
+     92,
+     25
+    ],
+    "media": null,
+    "action": [
+     79,
+     92,
+     17,
+     5
+    ],
+    "rhythm": [
+     100
+    ]
+   },
+   "controls": 6,
+   "findings": [
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "section:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#fit > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#order > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "fix",
+     "code": "resource",
+     "where": "browser",
+     "what": "Image returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "image": 3,
+    "placeholder": 3
+   },
+   "inspectMs": 149,
+   "image": "768x1024.jpg",
+   "elapsedMs": 179
+  },
+  {
+   "height": 720,
+   "width": 320,
+   "reduced": true,
+   "scroll": 5675,
+   "firstBytes": 82992,
+   "samples": 29,
+   "shape": {
+    "type": [
+     54,
+     400,
+     110,
+     0
+    ],
+    "menu": [
+     [
+      6,
+      9,
+      30,
+      6
+     ],
+     [
+      56,
+      9,
+      9,
+      6
+     ],
+     [
+      86,
+      9,
+      8,
+      6
+     ]
+    ],
+    "heading": [
+     6,
+     37,
+     88,
+     17
+    ],
+    "media": null,
+    "action": [
+     6,
+     90,
+     50,
+     7
+    ],
+    "rhythm": [
+     100
+    ]
+   },
+   "controls": 6,
+   "findings": [
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "fix",
+     "code": "image",
+     "where": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > img:nth-of-type(1)",
+     "what": "Image failed. Check path and format."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "section:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#fit > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "placeholder",
+     "where": "#order > div:nth-of-type(2) > a:nth-of-type(1)",
+     "what": "Check the link. Use a button for a local action."
+    },
+    {
+     "level": "review",
+     "code": "contrast",
+     "where": "section:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)",
+     "what": "Computed colors give 1.00:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+    },
+    {
+     "level": "fix",
+     "code": "resource",
+     "where": "browser",
+     "what": "Image returned HTTP 404. Check the network panel."
+    }
+   ],
+   "counts": {
+    "image": 3,
+    "placeholder": 3,
+    "contrast": 1
+   },
+   "inspectMs": 153,
+   "image": "320x720.jpg",
+   "reflow": [
+    {
+     "standard": 16,
+     "root": 16,
+     "extra": 0
+    },
+    {
+     "standard": 20,
+     "root": 20,
+     "extra": 0
+    },
+    {
+     "standard": 32,
+     "root": 32,
+     "extra": 0
+    }
+   ],
+   "elapsedMs": 355
+  }
+ ],
+ "readyMs": 532,
+ "sampledMs": 2653,
+ "elapsedMs": 2969,
+ "overview": "overview.jpg"
+}
